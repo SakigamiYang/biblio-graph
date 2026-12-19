@@ -22,6 +22,15 @@
           rdfs:range :Work .
 
 
+###  https://z-yang.org/ontology/library#availableInLanguage
+:availableInLanguage rdf:type owl:ObjectProperty ;
+                     rdfs:domain :Work ;
+                     rdfs:range :Language ;
+                     owl:propertyChainAxiom ( :hasEdition
+                                              :hasLanguage
+                                            ) .
+
+
 ###  https://z-yang.org/ontology/library#editionOf
 :editionOf rdf:type owl:ObjectProperty ;
            rdfs:subPropertyOf owl:topObjectProperty ;
@@ -52,6 +61,24 @@
             rdfs:range :Edition .
 
 
+###  https://z-yang.org/ontology/library#hasLanguage
+:hasLanguage rdf:type owl:ObjectProperty ;
+             owl:inverseOf :isLanguageOf ;
+             rdfs:domain :Edition ;
+             rdfs:range :Language .
+
+
+###  https://z-yang.org/ontology/library#hasSubject
+:hasSubject rdf:type owl:ObjectProperty ;
+            owl:inverseOf :isSubjectOf ;
+            rdfs:domain [ rdf:type owl:Class ;
+                          owl:unionOf ( :Edition
+                                        :Work
+                                      )
+                        ] ;
+            rdfs:range :Subject .
+
+
 ###  https://z-yang.org/ontology/library#hasWorkAuthor
 :hasWorkAuthor rdf:type owl:ObjectProperty ;
                owl:inverseOf :hasWorkEdition ;
@@ -69,6 +96,41 @@
                 owl:propertyChainAxiom ( :authorOf
                                          :hasEdition
                                        ) .
+
+
+###  https://z-yang.org/ontology/library#isLanguageOf
+:isLanguageOf rdf:type owl:ObjectProperty ;
+              rdfs:domain :Language ;
+              rdfs:range :Edition .
+
+
+###  https://z-yang.org/ontology/library#isSubjectOf
+:isSubjectOf rdf:type owl:ObjectProperty ;
+             rdfs:domain :Subject ;
+             rdfs:range [ rdf:type owl:Class ;
+                          owl:unionOf ( :Edition
+                                        :Work
+                                      )
+                        ] .
+
+
+###  https://z-yang.org/ontology/library#publishedBy
+:publishedBy rdf:type owl:ObjectProperty ;
+             owl:inverseOf :publishesEdition ;
+             rdfs:domain :Edition ;
+             rdfs:range :Publisher .
+
+
+###  https://z-yang.org/ontology/library#publishesEdition
+:publishesEdition rdf:type owl:ObjectProperty ;
+                  rdfs:domain :Publisher ;
+                  rdfs:range :Edition .
+
+
+###  https://z-yang.org/ontology/library#translatedFromLanguage
+:translatedFromLanguage rdf:type owl:ObjectProperty ;
+                        rdfs:domain :Edition ;
+                        rdfs:range :Language .
 
 
 #################################################################
@@ -144,6 +206,18 @@
            rdfs:range xsd:string .
 
 
+###  https://z-yang.org/ontology/library#hasLanguageCode
+:hasLanguageCode rdf:type owl:DatatypeProperty ;
+                 rdfs:domain :Language ;
+                 rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasLanguageName
+:hasLanguageName rdf:type owl:DatatypeProperty ;
+                 rdfs:domain :Language ;
+                 rdfs:range xsd:string .
+
+
 ###  https://z-yang.org/ontology/library#hasName
 :hasName rdf:type owl:DatatypeProperty ;
          rdfs:domain :Author ;
@@ -185,6 +259,18 @@
                 rdfs:range xsd:integer .
 
 
+###  https://z-yang.org/ontology/library#hasPublisherName
+:hasPublisherName rdf:type owl:DatatypeProperty ;
+                  rdfs:domain :Publisher ;
+                  rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasSubjectName
+:hasSubjectName rdf:type owl:DatatypeProperty ;
+                rdfs:domain :Subject ;
+                rdfs:range xsd:string .
+
+
 ###  https://z-yang.org/ontology/library#hasTitle
 :hasTitle rdf:type owl:DatatypeProperty ;
           rdfs:domain [ rdf:type owl:Class ;
@@ -217,6 +303,9 @@
                           owl:onDataRange xsd:string
                         ] ;
         owl:disjointWith :Edition ,
+                         :Language ,
+                         :Publisher ,
+                         :Subject ,
                          :Work .
 
 
@@ -242,7 +331,10 @@
                            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
                            owl:onDataRange xsd:string
                          ] ;
-         owl:disjointWith :Work .
+         owl:disjointWith :Language ,
+                          :Publisher ,
+                          :Subject ,
+                          :Work .
 
 
 ###  https://z-yang.org/ontology/library#EventAuthor
@@ -256,6 +348,18 @@
                                    rdf:type owl:Class
                                  ] ;
              rdfs:subClassOf :Author .
+
+
+###  https://z-yang.org/ontology/library#Language
+:Language rdf:type owl:Class ;
+          rdfs:subClassOf [ rdf:type owl:Restriction ;
+                            owl:onProperty :hasLanguageCode ;
+                            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                            owl:onDataRange xsd:string
+                          ] ;
+          owl:disjointWith :Publisher ,
+                           :Subject ,
+                           :Work .
 
 
 ###  https://z-yang.org/ontology/library#LongEdition
@@ -317,6 +421,20 @@
                                                                owl:onProperty :hasEdition ;
                                                                owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
                                                                owl:onClass :Edition
+                                                             ]
+                                                           ) ;
+                                        rdf:type owl:Class
+                                      ] ;
+                  rdfs:subClassOf :Work .
+
+
+###  https://z-yang.org/ontology/library#MultilingualWork
+:MultilingualWork rdf:type owl:Class ;
+                  owl:equivalentClass [ owl:intersectionOf ( :Work
+                                                             [ rdf:type owl:Restriction ;
+                                                               owl:onProperty :availableInLanguage ;
+                                                               owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
+                                                               owl:onClass :Language
                                                              ]
                                                            ) ;
                                         rdf:type owl:Class
@@ -391,6 +509,17 @@
                rdfs:subClassOf :Work .
 
 
+###  https://z-yang.org/ontology/library#Publisher
+:Publisher rdf:type owl:Class ;
+           rdfs:subClassOf [ rdf:type owl:Restriction ;
+                             owl:onProperty :hasPublisherName ;
+                             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                             owl:onDataRange xsd:string
+                           ] ;
+           owl:disjointWith :Subject ,
+                            :Work .
+
+
 ###  https://z-yang.org/ontology/library#ShortEdition
 :ShortEdition rdf:type owl:Class ;
               owl:equivalentClass [ owl:intersectionOf ( :Edition
@@ -409,6 +538,29 @@
                                     rdf:type owl:Class
                                   ] ;
               rdfs:subClassOf :Edition .
+
+
+###  https://z-yang.org/ontology/library#Subject
+:Subject rdf:type owl:Class ;
+         rdfs:subClassOf [ rdf:type owl:Restriction ;
+                           owl:onProperty :hasSubjectName ;
+                           owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                           owl:onDataRange xsd:string
+                         ] ;
+         owl:disjointWith :Work .
+
+
+###  https://z-yang.org/ontology/library#TranslatedEdition
+:TranslatedEdition rdf:type owl:Class ;
+                   owl:equivalentClass [ owl:intersectionOf ( :Edition
+                                                              [ rdf:type owl:Restriction ;
+                                                                owl:onProperty :translatedFromLanguage ;
+                                                                owl:someValuesFrom :Language
+                                                              ]
+                                                            ) ;
+                                         rdf:type owl:Class
+                                       ] ;
+                   rdfs:subClassOf :Edition .
 
 
 ###  https://z-yang.org/ontology/library#Work
