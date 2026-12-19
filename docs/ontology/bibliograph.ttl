@@ -1,0 +1,458 @@
+@prefix : <http://www.semanticweb.org/z.yang/ontologies/2026/11/untitled-ontology-8/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@base <http://www.semanticweb.org/z.yang/ontologies/2026/11/untitled-ontology-8/> .
+
+<https://z-yang.org/ontology/library> rdf:type owl:Ontology .
+
+#################################################################
+#    Object Properties
+#################################################################
+
+###  https://z-yang.org/ontology/library#authorOf
+:authorOf rdf:type owl:ObjectProperty ;
+          rdfs:subPropertyOf owl:topObjectProperty ;
+          owl:inverseOf :hasAuthor ;
+          rdfs:domain :Author ;
+          rdfs:range :Work .
+
+
+###  https://z-yang.org/ontology/library#editionOf
+:editionOf rdf:type owl:ObjectProperty ;
+           rdfs:subPropertyOf owl:topObjectProperty ;
+           owl:inverseOf :hasEdition ;
+           rdfs:domain :Edition ;
+           rdfs:range :Work .
+
+
+###  https://z-yang.org/ontology/library#hasAuthor
+:hasAuthor rdf:type owl:ObjectProperty ;
+           rdfs:subPropertyOf owl:topObjectProperty ;
+           rdfs:domain :Work ;
+           rdfs:range :Author .
+
+
+###  https://z-yang.org/ontology/library#hasEdition
+:hasEdition rdf:type owl:ObjectProperty ;
+            rdfs:subPropertyOf owl:topObjectProperty ;
+            rdfs:domain :Work ;
+            rdfs:range :Edition .
+
+
+#################################################################
+#    Data properties
+#################################################################
+
+###  https://z-yang.org/ontology/library#hasAuthorEntityType
+:hasAuthorEntityType rdf:type owl:DatatypeProperty ;
+                     rdfs:domain :Author ;
+                     rdfs:range [ rdf:type rdfs:Datatype ;
+                                  owl:oneOf [ rdf:type rdf:List ;
+                                              rdf:first "event" ;
+                                              rdf:rest [ rdf:type rdf:List ;
+                                                         rdf:first "org" ;
+                                                         rdf:rest [ rdf:type rdf:List ;
+                                                                    rdf:first "person" ;
+                                                                    rdf:rest rdf:nil
+                                                                  ]
+                                                       ]
+                                            ]
+                                ] .
+
+
+###  https://z-yang.org/ontology/library#hasBirthDate
+:hasBirthDate rdf:type owl:DatatypeProperty ;
+              rdfs:domain :Author ;
+              rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasBirthYear
+:hasBirthYear rdf:type owl:DatatypeProperty ;
+              rdfs:domain :Author ;
+              rdfs:range xsd:integer .
+
+
+###  https://z-yang.org/ontology/library#hasDeathDate
+:hasDeathDate rdf:type owl:DatatypeProperty ;
+              rdfs:domain :Author ;
+              rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasDeathYear
+:hasDeathYear rdf:type owl:DatatypeProperty ;
+              rdfs:domain :Author ;
+              rdfs:range xsd:integer .
+
+
+###  https://z-yang.org/ontology/library#hasDescription
+:hasDescription rdf:type owl:DatatypeProperty ;
+                rdfs:domain [ rdf:type owl:Class ;
+                              owl:unionOf ( :Edition
+                                            :Work
+                                          )
+                            ] ;
+                rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasFirstPublishDate
+:hasFirstPublishDate rdf:type owl:DatatypeProperty ;
+                     rdfs:domain :Work ;
+                     rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasFirstPublishYear
+:hasFirstPublishYear rdf:type owl:DatatypeProperty ;
+                     rdfs:domain :Work ;
+                     rdfs:range xsd:integer .
+
+
+###  https://z-yang.org/ontology/library#hasISBN13
+:hasISBN13 rdf:type owl:DatatypeProperty ;
+           rdfs:domain :Edition ;
+           rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasName
+:hasName rdf:type owl:DatatypeProperty ;
+         rdfs:domain :Author ;
+         rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasOpenLibraryKey
+:hasOpenLibraryKey rdf:type owl:DatatypeProperty ;
+                   rdfs:domain [ rdf:type owl:Class ;
+                                 owl:unionOf ( :Author
+                                               :Edition
+                                               :Work
+                                             )
+                               ] ;
+                   rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasPageCount
+:hasPageCount rdf:type owl:DatatypeProperty ;
+              rdfs:domain :Edition ;
+              rdfs:range xsd:positiveInteger .
+
+
+###  https://z-yang.org/ontology/library#hasPhysicalFormat
+:hasPhysicalFormat rdf:type owl:DatatypeProperty ;
+                   rdfs:domain :Edition ;
+                   rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasPublishDate
+:hasPublishDate rdf:type owl:DatatypeProperty ;
+                rdfs:domain :Edition ;
+                rdfs:range xsd:string .
+
+
+###  https://z-yang.org/ontology/library#hasPublishYear
+:hasPublishYear rdf:type owl:DatatypeProperty ;
+                rdfs:domain :Edition ;
+                rdfs:range xsd:integer .
+
+
+###  https://z-yang.org/ontology/library#hasTitle
+:hasTitle rdf:type owl:DatatypeProperty ;
+          rdfs:domain [ rdf:type owl:Class ;
+                        owl:unionOf ( :Edition
+                                      :Work
+                                    )
+                      ] ;
+          rdfs:range xsd:string .
+
+
+#################################################################
+#    Classes
+#################################################################
+
+###  https://z-yang.org/ontology/library#Author
+:Author rdf:type owl:Class ;
+        rdfs:subClassOf [ rdf:type owl:Restriction ;
+                          owl:onProperty :hasName ;
+                          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                          owl:onDataRange xsd:string
+                        ] ,
+                        [ rdf:type owl:Restriction ;
+                          owl:onProperty :hasBirthDate ;
+                          owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                          owl:onDataRange xsd:string
+                        ] ,
+                        [ rdf:type owl:Restriction ;
+                          owl:onProperty :hasDeathDate ;
+                          owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                          owl:onDataRange xsd:string
+                        ] ;
+        owl:disjointWith :Edition ,
+                         :Work .
+
+
+###  https://z-yang.org/ontology/library#Edition
+:Edition rdf:type owl:Class ;
+         rdfs:subClassOf [ rdf:type owl:Restriction ;
+                           owl:onProperty :editionOf ;
+                           owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                           owl:onClass :Work
+                         ] ,
+                         [ rdf:type owl:Restriction ;
+                           owl:onProperty :hasTitle ;
+                           owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                           owl:onDataRange xsd:string
+                         ] ,
+                         [ rdf:type owl:Restriction ;
+                           owl:onProperty :hasPageCount ;
+                           owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                           owl:onDataRange xsd:positiveInteger
+                         ] ,
+                         [ rdf:type owl:Restriction ;
+                           owl:onProperty :hasPublishDate ;
+                           owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                           owl:onDataRange xsd:string
+                         ] ;
+         owl:disjointWith :Work .
+
+
+###  https://z-yang.org/ontology/library#EventAuthor
+:EventAuthor rdf:type owl:Class ;
+             owl:equivalentClass [ owl:intersectionOf ( :Author
+                                                        [ rdf:type owl:Restriction ;
+                                                          owl:onProperty :hasAuthorEntityType ;
+                                                          owl:hasValue "event"
+                                                        ]
+                                                      ) ;
+                                   rdf:type owl:Class
+                                 ] ;
+             rdfs:subClassOf :Author .
+
+
+###  https://z-yang.org/ontology/library#LongEdition
+:LongEdition rdf:type owl:Class ;
+             owl:equivalentClass [ owl:intersectionOf ( :Edition
+                                                        [ rdf:type owl:Restriction ;
+                                                          owl:onProperty :hasPageCount ;
+                                                          owl:someValuesFrom [ rdf:type rdfs:Datatype ;
+                                                                               owl:onDatatype xsd:integer ;
+                                                                               owl:withRestrictions ( [ xsd:minInclusive 401
+                                                                                                      ]
+                                                                                                    )
+                                                                             ]
+                                                        ]
+                                                      ) ;
+                                   rdf:type owl:Class
+                                 ] ;
+             rdfs:subClassOf :Edition .
+
+
+###  https://z-yang.org/ontology/library#MediumEdition
+:MediumEdition rdf:type owl:Class ;
+               owl:equivalentClass [ owl:intersectionOf ( :Edition
+                                                          [ rdf:type owl:Restriction ;
+                                                            owl:onProperty :hasPageCount ;
+                                                            owl:someValuesFrom [ rdf:type rdfs:Datatype ;
+                                                                                 owl:onDatatype xsd:integer ;
+                                                                                 owl:withRestrictions ( [ xsd:minInclusive 101
+                                                                                                        ]
+                                                                                                        [ xsd:maxInclusive 400
+                                                                                                        ]
+                                                                                                      )
+                                                                               ]
+                                                          ]
+                                                        ) ;
+                                     rdf:type owl:Class
+                                   ] ;
+               rdfs:subClassOf :Edition .
+
+
+###  https://z-yang.org/ontology/library#MultiAuthorWork
+:MultiAuthorWork rdf:type owl:Class ;
+                 owl:equivalentClass [ owl:intersectionOf ( :Work
+                                                            [ rdf:type owl:Restriction ;
+                                                              owl:onProperty :hasAuthor ;
+                                                              owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
+                                                              owl:onClass :Author
+                                                            ]
+                                                          ) ;
+                                       rdf:type owl:Class
+                                     ] ;
+                 rdfs:subClassOf :Work .
+
+
+###  https://z-yang.org/ontology/library#MultiEditionWork
+:MultiEditionWork rdf:type owl:Class ;
+                  owl:equivalentClass [ owl:intersectionOf ( :Work
+                                                             [ rdf:type owl:Restriction ;
+                                                               owl:onProperty :hasEdition ;
+                                                               owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
+                                                               owl:onClass :Edition
+                                                             ]
+                                                           ) ;
+                                        rdf:type owl:Class
+                                      ] ;
+                  rdfs:subClassOf :Work .
+
+
+###  https://z-yang.org/ontology/library#OrganizationAuthor
+:OrganizationAuthor rdf:type owl:Class ;
+                    owl:equivalentClass [ owl:intersectionOf ( :Author
+                                                               [ rdf:type owl:Restriction ;
+                                                                 owl:onProperty :hasAuthorEntityType ;
+                                                                 owl:hasValue "org"
+                                                               ]
+                                                             ) ;
+                                          rdf:type owl:Class
+                                        ] ;
+                    rdfs:subClassOf :Author .
+
+
+###  https://z-yang.org/ontology/library#PersonAuthor
+:PersonAuthor rdf:type owl:Class ;
+              owl:equivalentClass [ owl:intersectionOf ( :Author
+                                                         [ rdf:type owl:Restriction ;
+                                                           owl:onProperty :hasAuthorEntityType ;
+                                                           owl:hasValue "person"
+                                                         ]
+                                                       ) ;
+                                    rdf:type owl:Class
+                                  ] ;
+              rdfs:subClassOf :Author .
+
+
+###  https://z-yang.org/ontology/library#PopularlyReprintedWork
+:PopularlyReprintedWork rdf:type owl:Class ;
+                        owl:equivalentClass [ owl:intersectionOf ( :Work
+                                                                   [ rdf:type owl:Restriction ;
+                                                                     owl:onProperty :hasEdition ;
+                                                                     owl:minQualifiedCardinality "10"^^xsd:nonNegativeInteger ;
+                                                                     owl:onClass :Edition
+                                                                   ]
+                                                                 ) ;
+                                              rdf:type owl:Class
+                                            ] ;
+                        rdfs:subClassOf :Work .
+
+
+###  https://z-yang.org/ontology/library#ProlificAuthor
+:ProlificAuthor rdf:type owl:Class ;
+                owl:equivalentClass [ owl:intersectionOf ( :Author
+                                                           [ rdf:type owl:Restriction ;
+                                                             owl:onProperty :authorOf ;
+                                                             owl:minQualifiedCardinality "10"^^xsd:nonNegativeInteger ;
+                                                             owl:onClass :Work
+                                                           ]
+                                                         ) ;
+                                      rdf:type owl:Class
+                                    ] ;
+                rdfs:subClassOf :Author .
+
+
+###  https://z-yang.org/ontology/library#PublishedWork
+:PublishedWork rdf:type owl:Class ;
+               owl:equivalentClass [ owl:intersectionOf ( :Work
+                                                          [ rdf:type owl:Restriction ;
+                                                            owl:onProperty :hasEdition ;
+                                                            owl:someValuesFrom :Edition
+                                                          ]
+                                                        ) ;
+                                     rdf:type owl:Class
+                                   ] ;
+               rdfs:subClassOf :Work .
+
+
+###  https://z-yang.org/ontology/library#ShortEdition
+:ShortEdition rdf:type owl:Class ;
+              owl:equivalentClass [ owl:intersectionOf ( :Edition
+                                                         [ rdf:type owl:Restriction ;
+                                                           owl:onProperty :hasPageCount ;
+                                                           owl:someValuesFrom [ rdf:type rdfs:Datatype ;
+                                                                                owl:onDatatype xsd:integer ;
+                                                                                owl:withRestrictions ( [ xsd:minInclusive 1
+                                                                                                       ]
+                                                                                                       [ xsd:maxInclusive 100
+                                                                                                       ]
+                                                                                                     )
+                                                                              ]
+                                                         ]
+                                                       ) ;
+                                    rdf:type owl:Class
+                                  ] ;
+              rdfs:subClassOf :Edition .
+
+
+###  https://z-yang.org/ontology/library#Work
+:Work rdf:type owl:Class ;
+      rdfs:subClassOf [ rdf:type owl:Restriction ;
+                        owl:onProperty :hasTitle ;
+                        owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                        owl:onDataRange xsd:string
+                      ] ,
+                      [ rdf:type owl:Restriction ;
+                        owl:onProperty :hasFirstPublishDate ;
+                        owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+                        owl:onDataRange xsd:string
+                      ] .
+
+
+#################################################################
+#    Individuals
+#################################################################
+
+###  https://z-yang.org/ontology/library#author_001
+:author_001 rdf:type owl:NamedIndividual ,
+                     :Author ;
+            :hasAuthorEntityType "person" ;
+            :hasBirthDate "1970" ;
+            :hasName "Example Author" .
+
+
+###  https://z-yang.org/ontology/library#author_002
+:author_002 rdf:type owl:NamedIndividual ,
+                     :Author ;
+            :hasAuthorEntityType "org" ;
+            :hasName "Example University" .
+
+
+###  https://z-yang.org/ontology/library#author_003
+:author_003 rdf:type owl:NamedIndividual ,
+                     :Author ;
+            :hasAuthorEntityType "event" ;
+            :hasName "Example Conference" .
+
+
+###  https://z-yang.org/ontology/library#edition_001
+:edition_001 rdf:type owl:NamedIndividual ;
+             :editionOf :work_001 ;
+             :hasPageCount "320"^^xsd:positiveInteger ;
+             :hasPhysicalFormat "Hardcover" ;
+             :hasPublishDate "2015" ;
+             :hasTitle "Example Book, Second Edition" .
+
+
+###  https://z-yang.org/ontology/library#edition_002
+:edition_002 rdf:type owl:NamedIndividual ,
+                      :Edition .
+
+
+###  https://z-yang.org/ontology/library#test_edition
+:test_edition rdf:type owl:NamedIndividual ,
+                       :Edition .
+
+
+###  https://z-yang.org/ontology/library#work_001
+:work_001 rdf:type owl:NamedIndividual ,
+                   :Work ;
+          owl:differentFrom :work_002 ;
+          :hasAuthor :author_001 ;
+          :hasFirstPublishDate "2000" ;
+          :hasTitle "Example Book" .
+
+
+###  https://z-yang.org/ontology/library#work_002
+:work_002 rdf:type owl:NamedIndividual ,
+                   :Work .
+
+
+###  Generated by the OWL API (version 4.5.29.2024-05-13T12:11:03Z) https://github.com/owlcs/owlapi
