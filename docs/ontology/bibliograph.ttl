@@ -16,6 +16,8 @@
 :authorOf rdf:type owl:ObjectProperty ;
           rdfs:subPropertyOf owl:topObjectProperty ;
           owl:inverseOf :hasAuthor ;
+          rdf:type owl:AsymmetricProperty ,
+                   owl:IrreflexiveProperty ;
           rdfs:domain :Author ;
           rdfs:range :Work .
 
@@ -24,6 +26,9 @@
 :editionOf rdf:type owl:ObjectProperty ;
            rdfs:subPropertyOf owl:topObjectProperty ;
            owl:inverseOf :hasEdition ;
+           rdf:type owl:FunctionalProperty ,
+                    owl:AsymmetricProperty ,
+                    owl:IrreflexiveProperty ;
            rdfs:domain :Edition ;
            rdfs:range :Work .
 
@@ -31,6 +36,8 @@
 ###  https://z-yang.org/ontology/library#hasAuthor
 :hasAuthor rdf:type owl:ObjectProperty ;
            rdfs:subPropertyOf owl:topObjectProperty ;
+           rdf:type owl:AsymmetricProperty ,
+                    owl:IrreflexiveProperty ;
            rdfs:domain :Work ;
            rdfs:range :Author .
 
@@ -38,8 +45,30 @@
 ###  https://z-yang.org/ontology/library#hasEdition
 :hasEdition rdf:type owl:ObjectProperty ;
             rdfs:subPropertyOf owl:topObjectProperty ;
+            rdf:type owl:InverseFunctionalProperty ,
+                     owl:AsymmetricProperty ,
+                     owl:IrreflexiveProperty ;
             rdfs:domain :Work ;
             rdfs:range :Edition .
+
+
+###  https://z-yang.org/ontology/library#hasWorkAuthor
+:hasWorkAuthor rdf:type owl:ObjectProperty ;
+               owl:inverseOf :hasWorkEdition ;
+               rdfs:domain :Edition ;
+               rdfs:range :Author ;
+               owl:propertyChainAxiom ( :editionOf
+                                        :hasAuthor
+                                      ) .
+
+
+###  https://z-yang.org/ontology/library#hasWorkEdition
+:hasWorkEdition rdf:type owl:ObjectProperty ;
+                rdfs:domain :Author ;
+                rdfs:range :Edition ;
+                owl:propertyChainAxiom ( :authorOf
+                                         :hasEdition
+                                       ) .
 
 
 #################################################################
