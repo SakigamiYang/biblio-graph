@@ -6,11 +6,11 @@ The project focuses on semantic data organization, logical reasoning, data valid
 
 ## Current Development Stage
 
-The project is currently in the ontology modeling phase. The initial domain model is designed in Protégé using OWL 2 and Turtle, with HermiT for logical reasoning and consistency testing.
+Ontology v1.0 is complete, and the project has entered the SHACL data validation phase. The six-class domain model is defined in Protégé using OWL 2 and Turtle, with HermiT for logical reasoning and consistency testing.
 
 ### Domain Model
 
-The proposed ontology v1 consists of six core classes:
+Ontology v1.0 consists of six core classes:
 
 | Class | Description |
 | --- | --- |
@@ -36,6 +36,7 @@ The model distinguishes an abstract work from its published editions. Publisher,
 | hasSubject | Work or Edition | Subject |
 | isSubjectOf | Subject | Work or Edition |
 | hasLanguage | Edition | Language |
+| isLanguageOf | Language | Edition |
 | translatedFromLanguage | Edition | Language |
 | hasWorkAuthor | Edition | Author |
 | hasWorkEdition | Author | Edition |
@@ -56,12 +57,82 @@ The ontology uses:
 
 For example, an edition is modeled as belonging to exactly one work. The property chain `editionOf o hasAuthor` derives the work author associated with an edition. Defined classes such as `PersonAuthor`, `LongEdition`, and `TranslatedEdition` support semantic classification.
 
-OWL reasoning follows the open-world assumption. Missing statements and incomplete records will be addressed separately through SHACL validation.
+OWL reasoning follows the open-world assumption. SHACL complements it by checking the completeness and quality of explicitly recorded RDF data.
+
+The ontology uses the following identifiers:
+
+- Ontology IRI: `https://z-yang.org/ontology/library`
+- Version IRI: `https://z-yang.org/ontology/library/1.0.0`
+
+The property chain `hasEdition o hasLanguage` derives a work's available languages. Multilingual work counts will be calculated through SPARQL aggregation rather than OWL cardinality restrictions on this derived property.
+
+## SHACL Data Validation
+
+The initial SHACL validation model covers the six core classes. Its rules include:
+
+| Class | Key validation rules |
+| --- | --- |
+| Author | Required Open Library key and name; optional dates and author entity type |
+| Work | Required Open Library key and title; valid author and subject references |
+| Edition | Required Open Library key, title, and exactly one Work; optional ISBN, page count, publisher, and language constraints |
+| Publisher | Required publisher name |
+| Subject | Required subject name |
+| Language | Required three-letter language code; optional name |
+
+Validation uses pySHACL with no pre-inference for the initial checks. The rules distinguish required data, optional values, datatype restrictions, and references to other RDF nodes. Inferred inverse relations and property-chain results do not need to be explicitly duplicated in the input data.
+
+### Run validation
+
+Install the development dependencies:
+
+```bash
+uv add --dev pyshacl rdflib pytest
+```
+
+Validate the RDF test fixtures:
+
+```bash
+uv run pyshacl -s ontology/shapes/bibliograph.shacl.ttl -i none -f human tests/fixtures/rdf/valid.ttl
+uv run pyshacl -s ontology/shapes/bibliograph.shacl.ttl -i none -f human tests/fixtures/rdf/invalid.ttl
+```
+
+The expected results are `Conforms: True` for valid data and `Conforms: False` for invalid data.
+
+Run the automated validation tests:
+
+```bash
+uv run pytest tests/test_shacl.py -v
+```
+
+## Project Structure
+
+```text
+biblio-graph/
+├── data/                          # Original Open Library data
+├── docs/                          # Project documentation
+├── ontology/
+│   ├── schemata/                  # Original JSON schemas
+│   ├── shapes/
+│   │   └── bibliograph.shacl.ttl   # RDF validation constraints
+│   └── bibliograph.ttl            # OWL ontology
+├── scripts/                       # Data processing and utility scripts
+├── src/                           # Application source code
+├── tests/
+│   ├── fixtures/rdf/
+│   │   ├── valid.ttl
+│   │   └── invalid.ttl
+│   └── test_shacl.py
+├── pyproject.toml
+├── uv.lock
+├── LICENSE
+└── README.md
+```
 
 ## Data Source
 
 - URL: [Open Library](https://openlibrary.org/developers/dumps)
 - Dump: [All Types Dump](https://openlibrary.org/data/ol_dump_latest.txt.gz)
+- Local snapshot: `ol_dump_2026-10-31.txt`
 
 The project uses a static Open Library data dump and its accompanying JSON schemas. Source records will be transformed into RDF while preserving Open Library identifiers and retaining the original dataset.
 
@@ -71,7 +142,8 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | --- | --- |
 | Ontology modeling | Protégé, OWL 2, RDF, Turtle |
 | Logical reasoning | HermiT |
-| Data validation (planned) | SHACL |
+| Data validation | SHACL, pySHACL |
+| Development and testing | uv, pytest, RDFLib |
 | Data processing (planned) | Python, RDFLib |
 | Knowledge graph (planned) | Apache Jena Fuseki, SPARQL |
 | Backend (planned) | Python, FastAPI, DDD |
@@ -84,7 +156,8 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 - [x] Establish the initial Author, Work, and Edition model
 - [x] Explore OWL reasoning, restrictions, and automatic classification
 - [x] Finalize the expanded six-class ontology
-- [ ] Implement SHACL data validation
+- [x] Finalize the six-class SHACL validation rules and verify RDF test fixtures
+- [x] Complete automated SHACL tests with pytest
 - [ ] Transform and import a representative subset of Open Library records
 - [ ] Develop SPARQL queries and analytical services
 - [ ] Design domain-oriented microservices
