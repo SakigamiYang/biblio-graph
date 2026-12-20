@@ -1,18 +1,19 @@
-@prefix : <http://www.semanticweb.org/z.yang/ontologies/2026/11/untitled-ontology-8/> .
+@prefix : <http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix xml: <http://www.w3.org/XML/1998/namespace> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@base <http://www.semanticweb.org/z.yang/ontologies/2026/11/untitled-ontology-8/> .
+@base <http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/> .
 
-<https://z-yang.org/ontology/library> rdf:type owl:Ontology .
+<https://z-yang.org/ontology/library> rdf:type owl:Ontology ;
+                                       owl:versionIRI <https://z-yang.org/ontology/library/1.0.0> .
 
 #################################################################
 #    Object Properties
 #################################################################
 
-###  https://z-yang.org/ontology/library#authorOf
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/authorOf
 :authorOf rdf:type owl:ObjectProperty ;
           rdfs:subPropertyOf owl:topObjectProperty ;
           owl:inverseOf :hasAuthor ;
@@ -22,7 +23,7 @@
           rdfs:range :Work .
 
 
-###  https://z-yang.org/ontology/library#availableInLanguage
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/availableInLanguage
 :availableInLanguage rdf:type owl:ObjectProperty ;
                      rdfs:domain :Work ;
                      rdfs:range :Language ;
@@ -31,7 +32,7 @@
                                             ) .
 
 
-###  https://z-yang.org/ontology/library#editionOf
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/editionOf
 :editionOf rdf:type owl:ObjectProperty ;
            rdfs:subPropertyOf owl:topObjectProperty ;
            owl:inverseOf :hasEdition ;
@@ -42,7 +43,7 @@
            rdfs:range :Work .
 
 
-###  https://z-yang.org/ontology/library#hasAuthor
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasAuthor
 :hasAuthor rdf:type owl:ObjectProperty ;
            rdfs:subPropertyOf owl:topObjectProperty ;
            rdf:type owl:AsymmetricProperty ,
@@ -51,7 +52,7 @@
            rdfs:range :Author .
 
 
-###  https://z-yang.org/ontology/library#hasEdition
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasEdition
 :hasEdition rdf:type owl:ObjectProperty ;
             rdfs:subPropertyOf owl:topObjectProperty ;
             rdf:type owl:InverseFunctionalProperty ,
@@ -61,14 +62,14 @@
             rdfs:range :Edition .
 
 
-###  https://z-yang.org/ontology/library#hasLanguage
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasLanguage
 :hasLanguage rdf:type owl:ObjectProperty ;
              owl:inverseOf :isLanguageOf ;
              rdfs:domain :Edition ;
              rdfs:range :Language .
 
 
-###  https://z-yang.org/ontology/library#hasSubject
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasSubject
 :hasSubject rdf:type owl:ObjectProperty ;
             owl:inverseOf :isSubjectOf ;
             rdfs:domain [ rdf:type owl:Class ;
@@ -79,7 +80,7 @@
             rdfs:range :Subject .
 
 
-###  https://z-yang.org/ontology/library#hasWorkAuthor
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasWorkAuthor
 :hasWorkAuthor rdf:type owl:ObjectProperty ;
                owl:inverseOf :hasWorkEdition ;
                rdfs:domain :Edition ;
@@ -89,7 +90,7 @@
                                       ) .
 
 
-###  https://z-yang.org/ontology/library#hasWorkEdition
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasWorkEdition
 :hasWorkEdition rdf:type owl:ObjectProperty ;
                 rdfs:domain :Author ;
                 rdfs:range :Edition ;
@@ -98,13 +99,13 @@
                                        ) .
 
 
-###  https://z-yang.org/ontology/library#isLanguageOf
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/isLanguageOf
 :isLanguageOf rdf:type owl:ObjectProperty ;
               rdfs:domain :Language ;
               rdfs:range :Edition .
 
 
-###  https://z-yang.org/ontology/library#isSubjectOf
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/isSubjectOf
 :isSubjectOf rdf:type owl:ObjectProperty ;
              rdfs:domain :Subject ;
              rdfs:range [ rdf:type owl:Class ;
@@ -114,20 +115,20 @@
                         ] .
 
 
-###  https://z-yang.org/ontology/library#publishedBy
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/publishedBy
 :publishedBy rdf:type owl:ObjectProperty ;
              owl:inverseOf :publishesEdition ;
              rdfs:domain :Edition ;
              rdfs:range :Publisher .
 
 
-###  https://z-yang.org/ontology/library#publishesEdition
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/publishesEdition
 :publishesEdition rdf:type owl:ObjectProperty ;
                   rdfs:domain :Publisher ;
                   rdfs:range :Edition .
 
 
-###  https://z-yang.org/ontology/library#translatedFromLanguage
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/translatedFromLanguage
 :translatedFromLanguage rdf:type owl:ObjectProperty ;
                         rdfs:domain :Edition ;
                         rdfs:range :Language .
@@ -137,7 +138,7 @@
 #    Data properties
 #################################################################
 
-###  https://z-yang.org/ontology/library#hasAuthorEntityType
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasAuthorEntityType
 :hasAuthorEntityType rdf:type owl:DatatypeProperty ;
                      rdfs:domain :Author ;
                      rdfs:range [ rdf:type rdfs:Datatype ;
@@ -154,31 +155,31 @@
                                 ] .
 
 
-###  https://z-yang.org/ontology/library#hasBirthDate
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasBirthDate
 :hasBirthDate rdf:type owl:DatatypeProperty ;
               rdfs:domain :Author ;
               rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasBirthYear
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasBirthYear
 :hasBirthYear rdf:type owl:DatatypeProperty ;
               rdfs:domain :Author ;
               rdfs:range xsd:integer .
 
 
-###  https://z-yang.org/ontology/library#hasDeathDate
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasDeathDate
 :hasDeathDate rdf:type owl:DatatypeProperty ;
               rdfs:domain :Author ;
               rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasDeathYear
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasDeathYear
 :hasDeathYear rdf:type owl:DatatypeProperty ;
               rdfs:domain :Author ;
               rdfs:range xsd:integer .
 
 
-###  https://z-yang.org/ontology/library#hasDescription
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasDescription
 :hasDescription rdf:type owl:DatatypeProperty ;
                 rdfs:domain [ rdf:type owl:Class ;
                               owl:unionOf ( :Edition
@@ -188,43 +189,43 @@
                 rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasFirstPublishDate
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasFirstPublishDate
 :hasFirstPublishDate rdf:type owl:DatatypeProperty ;
                      rdfs:domain :Work ;
                      rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasFirstPublishYear
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasFirstPublishYear
 :hasFirstPublishYear rdf:type owl:DatatypeProperty ;
                      rdfs:domain :Work ;
                      rdfs:range xsd:integer .
 
 
-###  https://z-yang.org/ontology/library#hasISBN13
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasISBN13
 :hasISBN13 rdf:type owl:DatatypeProperty ;
            rdfs:domain :Edition ;
            rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasLanguageCode
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasLanguageCode
 :hasLanguageCode rdf:type owl:DatatypeProperty ;
                  rdfs:domain :Language ;
                  rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasLanguageName
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasLanguageName
 :hasLanguageName rdf:type owl:DatatypeProperty ;
                  rdfs:domain :Language ;
                  rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasName
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasName
 :hasName rdf:type owl:DatatypeProperty ;
          rdfs:domain :Author ;
          rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasOpenLibraryKey
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasOpenLibraryKey
 :hasOpenLibraryKey rdf:type owl:DatatypeProperty ;
                    rdfs:domain [ rdf:type owl:Class ;
                                  owl:unionOf ( :Author
@@ -235,43 +236,43 @@
                    rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasPageCount
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasPageCount
 :hasPageCount rdf:type owl:DatatypeProperty ;
               rdfs:domain :Edition ;
               rdfs:range xsd:positiveInteger .
 
 
-###  https://z-yang.org/ontology/library#hasPhysicalFormat
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasPhysicalFormat
 :hasPhysicalFormat rdf:type owl:DatatypeProperty ;
                    rdfs:domain :Edition ;
                    rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasPublishDate
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasPublishDate
 :hasPublishDate rdf:type owl:DatatypeProperty ;
                 rdfs:domain :Edition ;
                 rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasPublishYear
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasPublishYear
 :hasPublishYear rdf:type owl:DatatypeProperty ;
                 rdfs:domain :Edition ;
                 rdfs:range xsd:integer .
 
 
-###  https://z-yang.org/ontology/library#hasPublisherName
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasPublisherName
 :hasPublisherName rdf:type owl:DatatypeProperty ;
                   rdfs:domain :Publisher ;
                   rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasSubjectName
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasSubjectName
 :hasSubjectName rdf:type owl:DatatypeProperty ;
                 rdfs:domain :Subject ;
                 rdfs:range xsd:string .
 
 
-###  https://z-yang.org/ontology/library#hasTitle
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/hasTitle
 :hasTitle rdf:type owl:DatatypeProperty ;
           rdfs:domain [ rdf:type owl:Class ;
                         owl:unionOf ( :Edition
@@ -285,7 +286,7 @@
 #    Classes
 #################################################################
 
-###  https://z-yang.org/ontology/library#Author
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/Author
 :Author rdf:type owl:Class ;
         rdfs:subClassOf [ rdf:type owl:Restriction ;
                           owl:onProperty :hasName ;
@@ -309,7 +310,7 @@
                          :Work .
 
 
-###  https://z-yang.org/ontology/library#Edition
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/Edition
 :Edition rdf:type owl:Class ;
          rdfs:subClassOf [ rdf:type owl:Restriction ;
                            owl:onProperty :editionOf ;
@@ -337,7 +338,7 @@
                           :Work .
 
 
-###  https://z-yang.org/ontology/library#EventAuthor
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/EventAuthor
 :EventAuthor rdf:type owl:Class ;
              owl:equivalentClass [ owl:intersectionOf ( :Author
                                                         [ rdf:type owl:Restriction ;
@@ -350,7 +351,7 @@
              rdfs:subClassOf :Author .
 
 
-###  https://z-yang.org/ontology/library#Language
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/Language
 :Language rdf:type owl:Class ;
           rdfs:subClassOf [ rdf:type owl:Restriction ;
                             owl:onProperty :hasLanguageCode ;
@@ -362,7 +363,7 @@
                            :Work .
 
 
-###  https://z-yang.org/ontology/library#LongEdition
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/LongEdition
 :LongEdition rdf:type owl:Class ;
              owl:equivalentClass [ owl:intersectionOf ( :Edition
                                                         [ rdf:type owl:Restriction ;
@@ -380,7 +381,7 @@
              rdfs:subClassOf :Edition .
 
 
-###  https://z-yang.org/ontology/library#MediumEdition
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/MediumEdition
 :MediumEdition rdf:type owl:Class ;
                owl:equivalentClass [ owl:intersectionOf ( :Edition
                                                           [ rdf:type owl:Restriction ;
@@ -400,7 +401,7 @@
                rdfs:subClassOf :Edition .
 
 
-###  https://z-yang.org/ontology/library#MultiAuthorWork
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/MultiAuthorWork
 :MultiAuthorWork rdf:type owl:Class ;
                  owl:equivalentClass [ owl:intersectionOf ( :Work
                                                             [ rdf:type owl:Restriction ;
@@ -414,7 +415,7 @@
                  rdfs:subClassOf :Work .
 
 
-###  https://z-yang.org/ontology/library#MultiEditionWork
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/MultiEditionWork
 :MultiEditionWork rdf:type owl:Class ;
                   owl:equivalentClass [ owl:intersectionOf ( :Work
                                                              [ rdf:type owl:Restriction ;
@@ -428,21 +429,7 @@
                   rdfs:subClassOf :Work .
 
 
-###  https://z-yang.org/ontology/library#MultilingualWork
-:MultilingualWork rdf:type owl:Class ;
-                  owl:equivalentClass [ owl:intersectionOf ( :Work
-                                                             [ rdf:type owl:Restriction ;
-                                                               owl:onProperty :availableInLanguage ;
-                                                               owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ;
-                                                               owl:onClass :Language
-                                                             ]
-                                                           ) ;
-                                        rdf:type owl:Class
-                                      ] ;
-                  rdfs:subClassOf :Work .
-
-
-###  https://z-yang.org/ontology/library#OrganizationAuthor
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/OrganizationAuthor
 :OrganizationAuthor rdf:type owl:Class ;
                     owl:equivalentClass [ owl:intersectionOf ( :Author
                                                                [ rdf:type owl:Restriction ;
@@ -455,7 +442,7 @@
                     rdfs:subClassOf :Author .
 
 
-###  https://z-yang.org/ontology/library#PersonAuthor
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/PersonAuthor
 :PersonAuthor rdf:type owl:Class ;
               owl:equivalentClass [ owl:intersectionOf ( :Author
                                                          [ rdf:type owl:Restriction ;
@@ -468,7 +455,7 @@
               rdfs:subClassOf :Author .
 
 
-###  https://z-yang.org/ontology/library#PopularlyReprintedWork
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/PopularlyReprintedWork
 :PopularlyReprintedWork rdf:type owl:Class ;
                         owl:equivalentClass [ owl:intersectionOf ( :Work
                                                                    [ rdf:type owl:Restriction ;
@@ -482,7 +469,7 @@
                         rdfs:subClassOf :Work .
 
 
-###  https://z-yang.org/ontology/library#ProlificAuthor
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/ProlificAuthor
 :ProlificAuthor rdf:type owl:Class ;
                 owl:equivalentClass [ owl:intersectionOf ( :Author
                                                            [ rdf:type owl:Restriction ;
@@ -496,7 +483,7 @@
                 rdfs:subClassOf :Author .
 
 
-###  https://z-yang.org/ontology/library#PublishedWork
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/PublishedWork
 :PublishedWork rdf:type owl:Class ;
                owl:equivalentClass [ owl:intersectionOf ( :Work
                                                           [ rdf:type owl:Restriction ;
@@ -509,7 +496,7 @@
                rdfs:subClassOf :Work .
 
 
-###  https://z-yang.org/ontology/library#Publisher
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/Publisher
 :Publisher rdf:type owl:Class ;
            rdfs:subClassOf [ rdf:type owl:Restriction ;
                              owl:onProperty :hasPublisherName ;
@@ -520,7 +507,7 @@
                             :Work .
 
 
-###  https://z-yang.org/ontology/library#ShortEdition
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/ShortEdition
 :ShortEdition rdf:type owl:Class ;
               owl:equivalentClass [ owl:intersectionOf ( :Edition
                                                          [ rdf:type owl:Restriction ;
@@ -540,7 +527,7 @@
               rdfs:subClassOf :Edition .
 
 
-###  https://z-yang.org/ontology/library#Subject
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/Subject
 :Subject rdf:type owl:Class ;
          rdfs:subClassOf [ rdf:type owl:Restriction ;
                            owl:onProperty :hasSubjectName ;
@@ -550,7 +537,7 @@
          owl:disjointWith :Work .
 
 
-###  https://z-yang.org/ontology/library#TranslatedEdition
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/TranslatedEdition
 :TranslatedEdition rdf:type owl:Class ;
                    owl:equivalentClass [ owl:intersectionOf ( :Edition
                                                               [ rdf:type owl:Restriction ;
@@ -563,7 +550,7 @@
                    rdfs:subClassOf :Edition .
 
 
-###  https://z-yang.org/ontology/library#Work
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/Work
 :Work rdf:type owl:Class ;
       rdfs:subClassOf [ rdf:type owl:Restriction ;
                         owl:onProperty :hasTitle ;
@@ -581,7 +568,7 @@
 #    Individuals
 #################################################################
 
-###  https://z-yang.org/ontology/library#author_001
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/author_001
 :author_001 rdf:type owl:NamedIndividual ,
                      :Author ;
             :hasAuthorEntityType "person" ;
@@ -589,21 +576,21 @@
             :hasName "Example Author" .
 
 
-###  https://z-yang.org/ontology/library#author_002
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/author_002
 :author_002 rdf:type owl:NamedIndividual ,
                      :Author ;
             :hasAuthorEntityType "org" ;
             :hasName "Example University" .
 
 
-###  https://z-yang.org/ontology/library#author_003
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/author_003
 :author_003 rdf:type owl:NamedIndividual ,
                      :Author ;
             :hasAuthorEntityType "event" ;
             :hasName "Example Conference" .
 
 
-###  https://z-yang.org/ontology/library#edition_001
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/edition_001
 :edition_001 rdf:type owl:NamedIndividual ;
              :editionOf :work_001 ;
              :hasPageCount "320"^^xsd:positiveInteger ;
@@ -612,17 +599,17 @@
              :hasTitle "Example Book, Second Edition" .
 
 
-###  https://z-yang.org/ontology/library#edition_002
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/edition_002
 :edition_002 rdf:type owl:NamedIndividual ,
                       :Edition .
 
 
-###  https://z-yang.org/ontology/library#test_edition
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/test_edition
 :test_edition rdf:type owl:NamedIndividual ,
                        :Edition .
 
 
-###  https://z-yang.org/ontology/library#work_001
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/work_001
 :work_001 rdf:type owl:NamedIndividual ,
                    :Work ;
           owl:differentFrom :work_002 ;
@@ -631,7 +618,7 @@
           :hasTitle "Example Book" .
 
 
-###  https://z-yang.org/ontology/library#work_002
+###  http://www.semanticweb.org/z.yang/ontologies/2026/11/bibliograph/work_002
 :work_002 rdf:type owl:NamedIndividual ,
                    :Work .
 

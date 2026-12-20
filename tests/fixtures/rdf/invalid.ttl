@@ -1,0 +1,4 @@
+@prefix bg: <https://z-yang.org/ontology/library#> .
+
+bg:edition_002
+    a bg:Edition .

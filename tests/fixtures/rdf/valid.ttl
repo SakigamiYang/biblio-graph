@@ -1,0 +1,38 @@
+@prefix bg: <https://z-yang.org/ontology/library#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+bg:author_001
+    a bg:Author ;
+    bg:hasOpenLibraryKey "/authors/OL100A" ;
+    bg:hasName "Example Author" ;
+    bg:hasAuthorEntityType "person" .
+
+bg:work_001
+    a bg:Work ;
+    bg:hasOpenLibraryKey "/works/OL200W" ;
+    bg:hasTitle "Example Book" ;
+    bg:hasAuthor bg:author_001 ;
+    bg:hasSubject bg:subject_001 .
+
+bg:edition_001
+    a bg:Edition ;
+    bg:hasOpenLibraryKey "/books/OL300M" ;
+    bg:hasTitle "Example Book, Second Edition" ;
+    bg:editionOf bg:work_001 ;
+    bg:hasPageCount "320"^^xsd:positiveInteger ;
+    bg:hasISBN13 "9780306406157" ;
+    bg:publishedBy bg:publisher_001 ;
+    bg:hasLanguage bg:language_eng .
+
+bg:publisher_001
+    a bg:Publisher ;
+    bg:hasPublisherName "Example Press" .
+
+bg:subject_001
+    a bg:Subject ;
+    bg:hasSubjectName "Mathematics" .
+
+bg:language_eng
+    a bg:Language ;
+    bg:hasLanguageCode "eng" ;
+    bg:hasLanguageName "English" .

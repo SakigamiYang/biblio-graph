@@ -1,0 +1,240 @@
+@prefix bg: <https://z-yang.org/ontology/library#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+bg:EditionShape
+    a sh:NodeShape ;
+    sh:targetClass bg:Edition ;
+
+    # Validate title
+    sh:property [
+        sh:path bg:hasTitle ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "Edition must have exactly one title." ;
+    ] ;
+
+    # Validate associated work
+    sh:property [
+        sh:path bg:editionOf ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:class bg:Work ;
+        sh:message "Edition must reference exactly one Work." ;
+    ] .
+
+bg:AuthorShape
+    a sh:NodeShape ;
+    sh:targetClass bg:Author ;
+
+    sh:property [
+        sh:path bg:hasOpenLibraryKey ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^/authors/OL[0-9]+A$" ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasName ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasBirthDate ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasDeathDate ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasAuthorEntityType ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:in ("person" "org" "event") ;
+    ] .
+
+bg:WorkShape
+    a sh:NodeShape ;
+    sh:targetClass bg:Work ;
+
+    sh:property [
+        sh:path bg:hasOpenLibraryKey ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^/works/OL[0-9]+W$" ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasTitle ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasDescription ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasFirstPublishDate ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasAuthor ;
+        sh:nodeKind sh:IRI ;
+        sh:class bg:Author ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasSubject ;
+        sh:nodeKind sh:IRI ;
+        sh:class bg:Subject ;
+    ] .
+
+bg:EditionShape
+    a sh:NodeShape ;
+    sh:targetClass bg:Edition ;
+
+    sh:property [
+        sh:path bg:hasOpenLibraryKey ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^/books/OL[0-9]+M$" ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasTitle ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+    ] ;
+
+    sh:property [
+        sh:path bg:editionOf ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:class bg:Work ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasPageCount ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:positiveInteger ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasISBN13 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^([0-9][- ]*){13}$" ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasISBN10 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^([0-9][- ]*){9}[0-9X]$" ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasPublishDate ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasPhysicalFormat ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasDescription ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+    ] ;
+
+    sh:property [
+        sh:path bg:publishedBy ;
+        sh:nodeKind sh:IRI ;
+        sh:class bg:Publisher ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasSubject ;
+        sh:nodeKind sh:IRI ;
+        sh:class bg:Subject ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasLanguage ;
+        sh:nodeKind sh:IRI ;
+        sh:class bg:Language ;
+    ] ;
+
+    sh:property [
+        sh:path bg:translatedFromLanguage ;
+        sh:nodeKind sh:IRI ;
+        sh:class bg:Language ;
+    ] .
+
+bg:PublisherShape
+    a sh:NodeShape ;
+    sh:targetClass bg:Publisher ;
+
+    sh:property [
+        sh:path bg:hasPublisherName ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+    ] .
+
+bg:SubjectShape
+    a sh:NodeShape ;
+    sh:targetClass bg:Subject ;
+
+    sh:property [
+        sh:path bg:hasSubjectName ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+    ] .
+
+bg:LanguageShape
+    a sh:NodeShape ;
+    sh:targetClass bg:Language ;
+
+    sh:property [
+        sh:path bg:hasLanguageCode ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:pattern "^[a-z]{3}$" ;
+    ] ;
+
+    sh:property [
+        sh:path bg:hasLanguageName ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:minLength 1 ;
+    ] .
