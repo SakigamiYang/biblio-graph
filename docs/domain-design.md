@@ -1,0 +1,344 @@
+# Domain Design
+
+This document describes the strategic and tactical Domain-Driven Design (DDD) of BiblioGraph, an ontology-driven, read-only bibliographic analytics platform based on Open Library.
+
+**Status:** Initial strategic design and Catalog entity/value-object models are established. Domain model tests have passed. The first repository contract and adapters have been designed; their implementation verification, application services, and deployment boundaries remain in progress.
+
+## 1. Domain and Scope
+
+**Domain:** Bibliographic Knowledge Management and Analytics.
+
+The system organizes bibliographic knowledge, preserves semantic relationships between records, and makes that knowledge accessible for exploration and statistical analysis.
+
+### Business Objectives
+
+- Represent authors, works, editions, publishers, subjects, and languages consistently.
+- Preserve the distinction between abstract works and their published editions.
+- Integrate and validate bibliographic records from a fixed Open Library snapshot.
+- Support semantic exploration, publication trends, language distributions, and other analytical queries.
+- Provide results through a read-only dashboard.
+
+Library inventory, borrowing, membership management, and user-facing create, update, and delete operations are outside the current scope. Dataset ingestion may write derived RDF to the knowledge graph; the original snapshot remains unchanged.
+
+## 2. Subdomains
+
+| Subdomain | Classification | Responsibility |
+| --- | --- | --- |
+| Bibliographic Catalog | Core | Represent bibliographic concepts, identities, and semantic relationships; provide access to bibliographic knowledge. |
+| Bibliographic Analytics | Core | Define and compute analytical metrics, trends, distributions, and statistics. |
+| Dataset Ingestion & Quality | Supporting | Extract, normalize, transform, validate, and import source records. |
+
+Both core subdomains contribute to the project's educational and analytical objectives. No generic subdomain is currently required. Common infrastructure such as logging, RDF storage, and container orchestration does not automatically constitute a business subdomain.
+
+## 3. Ubiquitous Language
+
+The following terminology should be used consistently within the relevant bounded contexts, in discussions, code, queries, API contracts, tests, and documentation.
+
+### Bibliographic Terms
+
+| Term | Definition |
+| --- | --- |
+| Author | A person, organization, or event credited with a work. |
+| Work | An abstract bibliographic creation, distinct from its particular published versions. |
+| Edition | A specific published version of a work. |
+| Publisher | A publishing entity associated with an edition. |
+| Subject | A topic associated with a work or edition. |
+| Language | A language associated with an edition. |
+| Work Author | An author associated with the work through its authorship relationship. |
+| Translated Edition | An edition classified as translated according to the ontology and available translation information. |
+| Open Library Key | The original identifier of an Open Library record, such as /works/OL14903346W. |
+
+The term Book is avoided when it could refer to either a work or an edition.
+
+### Ingestion and Analytics Terms
+
+| Term | Definition |
+| --- | --- |
+| Dataset Snapshot | A fixed version of the source dataset used by an ingestion run. |
+| Source Record | A record expressed in the external Open Library format. |
+| Dataset Validation | Evaluation of generated RDF against the agreed SHACL shapes. |
+| Validation Report | The result of that evaluation, including conformance and reported violations. |
+| Work Count | Number of distinct works within a specified scope. |
+| Edition Count | Number of distinct editions within a specified scope. |
+| Language Count | Number of distinct languages within a specified scope. |
+| Publication Trend | Publication-related measurements grouped over time, according to a defined date and aggregation policy. |
+| Analysis Filter | Criteria specifying the scope of an analytical query. |
+
+Metrics must specify their population, relationship path, treatment of missing data, and relevant time range. Missing bibliographic information must not be interpreted as proof that a relationship does not exist.
+
+## 4. Bounded Contexts
+
+Subdomains describe problem areas; bounded contexts define boundaries within which a model and its language are consistent. The initial design uses one bounded context per subdomain for simplicity.
+
+| Bounded Context | Subdomain | Primary Model |
+| --- | --- | --- |
+| Ingestion Context | Dataset Ingestion & Quality | Source records, mapping rules, dataset quality |
+| Catalog Context | Bibliographic Catalog | Bibliographic concepts and relationships |
+| Analytics Context | Bibliographic Analytics | Analytical filters, read models, and metric definitions |
+
+### 4.1 Ingestion Context
+
+Responsibilities:
+
+- Read the static Open Library dump and extract linked records.
+- Resolve external references and retain source identifiers.
+- Normalize and map source values to bibliographic RDF.
+- Apply SHACL validation and report data quality problems.
+- Prepare datasets for import into the knowledge graph without altering the source snapshot.
+
+Candidate models include DatasetSnapshot, SourceRecord, SourceAuthorRecord, SourceWorkRecord, SourceEditionRecord, and ValidationReport. These names are provisional, and their eventual roles as domain objects, DTOs, or infrastructure representations will be decided during tactical design.
+
+The existing extraction and RDF transformation scripts provide the basis for this context. File parsing, RDFLib, and pySHACL execution are technical mechanisms; the mapping and data quality policies are the domain-specific concerns.
+
+### 4.2 Catalog Context
+
+Responsibilities:
+
+- Represent Author, Work, Edition, Publisher, Subject, and Language.
+- Preserve identities and the distinction between a work and its editions.
+- Interpret authorship, publication, subject, and language relationships.
+- Provide reliable access to bibliographic knowledge and semantic queries.
+
+The [OWL ontology](../ontology/bibliograph.ttl) provides the semantic foundation. The six core concepts now have initial Python domain models. Additional models will be introduced only where required by application behavior. OWL classes do not automatically require corresponding Python classes or aggregates.
+
+The Catalog context owns the interpretation of bibliographic concepts. The initial read-only repository contract isolates callers from the details of RDF storage and querying.
+
+### 4.3 Analytics Context
+
+Responsibilities:
+
+- Define the meaning and scope of analytical metrics.
+- Query and aggregate bibliographic knowledge.
+- Provide read models for dashboards and analytical exploration.
+- Handle incomplete, ambiguous, or non-normalized source values according to explicit analytical policies.
+
+Candidate read models include AuthorStatistics, PublicationTrend, LanguageDistribution, PublisherStatistics, SubjectStatistics, and AnalysisFilter.
+
+For example, the Catalog model Author is concerned with identity and bibliographic relationships, while AuthorStatistics is concerned with work, edition, and language counts. The models may share an author identifier without sharing an implementation or inheritance hierarchy.
+
+## 5. Context Map
+
+The map below represents the direction in which knowledge and data are supplied. A downstream context may initiate queries toward the upstream context. The map is a logical design, not a deployment diagram.
+
+```mermaid
+flowchart TD
+    OL["Open Library (external upstream)"]
+    I["Ingestion Context (supporting)"]
+    C["Catalog Context (core)"]
+    A["Analytics Context (core)"]
+    D["Dashboard (presentation)"]
+
+    OL -->|"Source records / ACL"| I
+    I -->|"Validated RDF / Published Language"| C
+    C -->|"Query contract / OHS and Customer-Supplier"| A
+    A -->|"Analytical read models"| D
+```
+
+| Upstream | Downstream | Selected Pattern | Exchange |
+| --- | --- | --- | --- |
+| Open Library | Ingestion | Anti-Corruption Layer (ACL) | Source TSV and JSON records |
+| Ingestion | Catalog | Published Language (PL) | RDF conforming to the ontology and SHACL exchange contract |
+| Catalog | Analytics | Open Host Service (OHS), Customer-Supplier (C/S) | Bibliographic query results through a defined interface |
+| Analytics | Dashboard | Presentation boundary | Analytical results and read models |
+
+### 5.1 Anti-Corruption Layer
+
+The Open Library data model is external and can contain source-specific structures. The Ingestion context translates these into the internal semantic model to prevent external schema details from propagating across contexts.
+
+For example, authors may be referenced through authors[].author.key in a Work record or authors[].key in an Edition record. The mapper must preserve the difference in authorship semantics rather than treating those references as interchangeable.
+
+The current transformation script already performs some ACL responsibilities. Tactical design will separate source adapters, mapping policies, and orchestration where useful.
+
+### 5.2 Published Language
+
+The exchange contract between Ingestion and Catalog consists of:
+
+| Component | Role |
+| --- | --- |
+| RDF | Graph data model |
+| Turtle | RDF serialization used by the current pipeline |
+| OWL | Domain vocabulary and semantic definitions |
+| SHACL | Explicit data conformance constraints |
+
+Ontology IRI: https://z-yang.org/ontology/library
+
+Version IRI: https://z-yang.org/ontology/library/1.0.0
+
+Entity namespace: https://z-yang.org/ontology/library#
+
+The Catalog can accept the agreed RDF representation independently of the original source format. OWL reasoning and SHACL validation serve complementary roles; inferred relationships need not be duplicated in the input graph unless required by the exchange contract.
+
+The Catalog owns the bibliographic meaning of this contract, even though validated data flows from Ingestion to Catalog. Changes to the vocabulary and shapes must be coordinated with their consumers.
+
+### 5.3 Open Host Service and Customer-Supplier
+
+The Catalog should expose clearly defined read-only access to bibliographic knowledge. Candidate interfaces include:
+
+- A repository or query interface within the initial Python application.
+- A read-only SPARQL endpoint for graph queries and aggregation.
+- REST endpoints for standard bibliographic queries when justified by application requirements.
+
+Analytics consumes this knowledge and defines its own metric and read-model semantics. In the Customer-Supplier relationship, the Catalog considers analytical requirements while maintaining the integrity of its vocabulary and contracts.
+
+The actual interface and storage access strategy remain open. Direct access to a shared RDF store is acceptable for the initial read-only system if its semantic contracts and responsibilities are kept explicit. Independent service deployments and separate databases are not assumed.
+
+### 5.4 Shared Kernel
+
+Stable identifiers and a small shared domain vocabulary are candidates for a Shared Kernel. However, sharing the ontology as a Published Language does not by itself require a shared Python domain model.
+
+A separate shared_kernel package will not be introduced until concrete shared domain types and coordinated ownership justify it.
+
+## 6. Architecture Principles
+
+- Keep the original Open Library snapshot unchanged and distinguish source data from derived RDF.
+- Maintain semantic consistency through the ontology and explicit validation through SHACL.
+- Keep source-specific parsing and translation inside the Ingestion boundary.
+- Keep analytical definitions separate from catalog entity representations.
+- Avoid artificial CRUD workflows, transactional aggregates, or domain events introduced solely to exercise a pattern.
+- Begin with modular Python boundaries and evolve toward independent services only when their responsibilities and interfaces are sufficiently understood.
+- Keep infrastructure dependencies separate from domain policies where this improves testability and clarity.
+
+A bounded context is a model boundary. Python packages are code organization boundaries, microservices are independent operation and deployment boundaries, and containers provide runtime isolation. These boundaries need not correspond one-to-one.
+
+## 7. Aggregate Design Decision
+
+Aggregates define consistency boundaries for business operations. The current Catalog is read-only and has no use case that requires Work and all its Editions to be modified atomically. Consequently, the six entities remain independently accessible, with relationships represented by typed identifiers.
+
+| Pattern | Decision |
+| --- | --- |
+| Entity and Value Object | Adopted for identity, local invariants, and typed references |
+| Aggregate and Aggregate Root | Deferred until a genuine transactional consistency requirement is identified |
+| Read Model | Planned for detail views and analytics results |
+| Domain Events | Deferred because there are no relevant user-facing state transitions |
+
+The OWL constraint that an Edition belongs to exactly one Work does not by itself establish an aggregate boundary. Python enforces a single WorkId on Edition, while graph-level reference constraints are checked through SHACL. A future WorkDetails read model may combine a Work, its Editions, and its Authors for display without creating a transactional aggregate.
+
+## 8. Tactical Catalog Design
+
+### 8.1 Entities and Value Objects
+
+| Entity | Identity Value Object | Main Attributes and Relationships |
+| --- | --- | --- |
+| Author | AuthorId | Name, optional birth and death dates |
+| Work | WorkId | Title, author IDs, subject IDs, optional description and first publication date |
+| Edition | EditionId | Title, required WorkId, optional publication date, page count, format, publisher IDs, subject IDs, language codes, and source-language codes |
+| Publisher | PublisherId | Name |
+| Subject | SubjectId | Name |
+| Language | LanguageCode | Optional display name |
+
+The seventh value object, PageCount, represents a positive integer. An unknown page count is represented by None rather than a zero-valued page count.
+
+Entities and value objects use frozen, slotted Python dataclasses. Entity equality is based on identity, while value-object equality is based on the stored value. Non-identity fields have compare=False. Tuples preserve the immutability of reference collections.
+
+### 8.2 Identity Strategies and Invariants
+
+| Value Object | Validation and Identity Strategy |
+| --- | --- |
+| AuthorId | Full Open Library author key, e.g. /authors/OL46053A |
+| WorkId | Full Open Library work key, e.g. /works/OL14903346W |
+| EditionId | Full Open Library edition key, e.g. /books/OL10000008M |
+| PublisherId | Non-empty opaque identifier generated by the existing source normalization strategy |
+| SubjectId | Non-empty opaque identifier generated by the existing source normalization strategy |
+| LanguageCode | Three lowercase letters; format validation only |
+| PageCount | Strictly positive integer; booleans and non-integers are rejected |
+
+Publisher and Subject identifiers are generated from normalized source names. They are local identities, not authoritative real-world entity resolution. Repository adapters must reuse the existing RDF identifiers instead of creating competing identifiers.
+
+The initial entities reject blank required names and titles, enforce typed references, and require exactly one WorkId on Edition. Empty optional reference collections represent the absence of recorded information. Python validates the structure of a reference, while SHACL checks the corresponding graph relationship. The stricter local name/title rules should be checked against real data as the mapping expands.
+
+### 8.3 Ontology Relationship Mapping
+
+| OWL Object Property | Python Representation |
+| --- | --- |
+| hasAuthor | Work.author_ids |
+| editionOf | Edition.work_id |
+| publishedBy | Edition.publisher_ids |
+| hasSubject | Work.subject_ids, Edition.subject_ids |
+| hasLanguage | Edition.language_codes |
+| translatedFromLanguage | Edition.translated_from_language_codes |
+
+Inverse and property-chain relationships remain available through graph queries or reasoning and are not duplicated as stored fields in Python entities. ISBN and author entity type are not yet modeled in the initial tactical classes.
+
+### 8.4 Repository and Dependency Inversion
+
+The first repository contract is a read-only Python Protocol defined in the Catalog domain layer:
+
+```python
+class AuthorRepository(Protocol):
+    def get(self, author_id: AuthorId) -> Author | None:
+        ...
+```
+
+| Adapter | Role |
+| --- | --- |
+| MemoryAuthorRepository | In-memory lookup for unit tests; rejects duplicate author identifiers |
+| RdfAuthorRepository | RDFLib-based lookup and conversion from RDF to Author |
+| Fuseki adapter (planned) | Remote knowledge graph access through a future query interface |
+
+The RDF adapter receives a Graph through constructor injection; it does not load the source file on every query. It locates the RDF node using the existing namespace and final segment of the Open Library key, checks explicit Author membership and key consistency, and converts RDF literals for name and optional dates into a domain object. A missing author returns None; malformed required data raises an error. Multiple values for single-valued properties are rejected rather than silently selecting one.
+
+```mermaid
+flowchart TD
+    APP["Application services (planned)"] --> PORT["AuthorRepository Protocol"]
+    PORT --> MODEL["Author and AuthorId"]
+    MEM["MemoryAuthorRepository"] -. implements .-> PORT
+    RDF["RdfAuthorRepository"] -. implements .-> PORT
+    RDF --> GRAPH["Injected RDFLib Graph"]
+```
+
+The domain layer has no RDFLib, FastAPI, or database dependency. Adapters import and conform to domain-facing contracts. Since the Catalog is read-only, this repository-style query port does not expose add, save, or delete methods. Additional entity repositories will be introduced when justified by use cases; analytical aggregation can use dedicated SPARQL query interfaces.
+
+### 8.5 Package Structure and Testing
+
+```text
+src/biblio_graph/catalog/
+├── domain/
+│   ├── entities.py
+│   ├── value_objects.py
+│   └── repositories.py
+└── infrastructure/
+    └── repositories/
+        ├── memory.py
+        └── rdf.py
+
+tests/catalog/
+├── test_author.py
+├── test_work.py
+├── test_edition.py
+├── test_reference_entities.py
+└── test_repositories.py
+```
+
+The repository files and repository tests represent the current integration milestone. The domain tests cover value-object validation, identity equality, optional attributes, and typed relationships. The repository test design uses parameterized fixtures to exercise the same lookup contract against memory and RDF adapters, plus a malformed RDF case.
+
+Run the suite from the repository root:
+
+```bash
+PYTHONPATH=src uv run pytest -v
+```
+
+Domain model tests have passed. The first repository test run and real-sample Author retrieval still require confirmation. A successful unit test on a synthetic RDF graph does not establish that the real sample maps correctly.
+
+## 9. Implementation Status and Next Steps
+
+- [x] Define the project domain, scope, and subdomains.
+- [x] Establish ubiquitous language, bounded contexts, and context mapping.
+- [x] Confirm conformance of the corrected real RDF sample and rerun regression tests.
+- [x] Implement six Catalog entities and seven value objects.
+- [x] Verify the Catalog domain models with pytest.
+- [x] Evaluate consistency boundaries and defer transactional aggregates.
+- [x] Design the initial AuthorRepository contract and memory/RDF adapters.
+- [x] Verify repository contract tests and real RDF retrieval.
+- [ ] Design domain services, application services, and analytical query interfaces.
+- [ ] Refactor the existing pipeline into domain-oriented Python modules.
+- [ ] Implement and validate the Catalog and Analytics query contracts.
+- [ ] Decide service and deployment boundaries based on implementation requirements.
+
+The design remains an evolving baseline. No separate microservice deployment or full-dump import is claimed at this stage.
+
+## Related Documentation
+
+- [Project Overview](../README.md)
+- [Ontology Design](ontology.md)
+- [SHACL Data Validation](shacl.md)
+- [Data Pipeline](data-pipeline.md)

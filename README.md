@@ -6,7 +6,7 @@ The project focuses on semantic data organization, logical reasoning, data valid
 
 ## Current Status
 
-Ontology v1.0, SHACL rules, automated fixture tests, sample extraction, and RDF transformation are implemented. The next steps are to confirm SHACL conformance of the generated RDF and define the DDD architecture.
+Ontology v1.0, SHACL validation, sample extraction, and RDF transformation are complete for the initial dataset. Strategic DDD has established three bounded contexts. The Catalog context now has six immutable Python entities and seven value objects, with domain model tests passing. The first read-only repository interface and its memory and RDFLib implementations are the current development milestone; repository tests and real-data retrieval remain to be confirmed.
 
 The ontology covers six core classes: Author, Work, Edition, Publisher, Subject, and Language.
 
@@ -25,6 +25,7 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | [Ontology Design](docs/ontology.md) | Core classes, semantic relationships, OWL reasoning, and identifiers |
 | [SHACL Data Validation](docs/shacl.md) | Validation rules, RDF fixtures, and automated tests |
 | [Data Pipeline](docs/data-pipeline.md) | Sample extraction, RDF mapping, and real-data validation status |
+| [Domain Design](docs/domain-design.md) | Strategic DDD, tactical domain models, aggregate decisions, and repository design |
 
 ## Technology Stack
 
@@ -36,10 +37,11 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | Development and testing | uv, pytest, RDFLib |
 | Data processing | Python, JSONL, RDFLib |
 | Knowledge graph (planned) | Apache Jena Fuseki, SPARQL |
-| Backend (planned) | Python, FastAPI, DDD |
+| Domain modeling | Python, dataclasses, DDD |
+| Backend (planned) | FastAPI |
 | Deployment (planned) | Docker, Docker Compose, Rancher Desktop |
 | Visualization (planned) | Interactive analytics dashboard |
- 
+
 ## Quick Start
 
 From the repository root, with [uv](https://docs.astral.sh/uv/) installed and the local dump in `data/raw/`:
@@ -49,7 +51,7 @@ uv sync
 uv run python scripts/extract_sample.py
 uv run python scripts/transform_sample_to_rdf.py
 uv run pyshacl -s ontology/shapes/bibliograph.shacl.ttl -i none -f human data/rdf/sample.ttl
-uv run pytest -v
+PYTHONPATH=src uv run pytest -v
 ```
 
 See the documentation above for individual steps and expected validation results.
@@ -62,11 +64,19 @@ biblio-graph/
 ├── docs/           # Technical documentation
 │   ├── ontology.md
 │   ├── shacl.md
-│   └── data-pipeline.md
+│   ├── data-pipeline.md
+│   └── domain-design.md
 ├── ontology/       # OWL ontology, JSON schemas, and SHACL shapes
 ├── scripts/        # Data extraction and transformation
-├── src/            # Application source code
-├── tests/          # Automated tests and RDF fixtures
+├── src/
+│   └── biblio_graph/
+│       └── catalog/
+│           ├── domain/          # Entities, value objects, repository interface
+│           └── infrastructure/  # Repository adapters (in progress)
+├── tests/
+│   ├── catalog/                 # Domain and repository tests
+│   ├── fixtures/rdf/
+│   └── test_shacl.py
 ├── pyproject.toml
 ├── uv.lock
 ├── LICENSE
@@ -84,7 +94,14 @@ biblio-graph/
 - [x] Extract a connected sample of Open Library records
 - [x] Implement the JSONL-to-RDF transformation
 - [x] Confirm SHACL conformance of the generated RDF and rerun regression tests
-- [ ] Define DDD bounded contexts and refactor the sample pipeline into application modules
+- [x] Define strategic DDD: subdomains, ubiquitous language, bounded contexts, and context map
+- [x] Implement the six Catalog entities and seven value objects
+- [x] Verify Catalog domain models with pytest
+- [x] Evaluate aggregate boundaries and defer transactional aggregates
+- [x] Design the first read-only repository contract and adapters
+- [x] Verify AuthorRepository implementations and retrieval from real RDF
+- [ ] Define domain services, application services, and query interfaces
+- [ ] Refactor the sample pipeline into domain-oriented application modules
 - [ ] Import a validated dataset into Apache Jena Fuseki
 - [ ] Develop SPARQL queries and analytical services
 - [ ] Design and implement domain-oriented microservices
