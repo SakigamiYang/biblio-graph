@@ -2,7 +2,7 @@
 
 This document describes the strategic and tactical Domain-Driven Design (DDD) of BiblioGraph, an ontology-driven, read-only bibliographic analytics platform based on Open Library.
 
-**Status:** Initial strategic design and Catalog entity/value-object models are established. Domain model tests have passed. The first repository contract and adapters have been designed; their implementation verification, application services, and deployment boundaries remain in progress.
+**Status:** Initial strategic design and Catalog entity/value-object models are established. Domain model tests have passed. AuthorRepository and its memory/RDF adapters have been verified. The first domain service, WorkLanguageService, and its domain calculation result have been implemented and tested. Application services, additional query interfaces, and deployment boundaries remain to be designed.
 
 ## 1. Domain and Scope
 
@@ -288,14 +288,59 @@ flowchart TD
 
 The domain layer has no RDFLib, FastAPI, or database dependency. Adapters import and conform to domain-facing contracts. Since the Catalog is read-only, this repository-style query port does not expose add, save, or delete methods. Additional entity repositories will be introduced when justified by use cases; analytical aggregation can use dedicated SPARQL query interfaces.
 
-### 8.5 Package Structure and Testing
+### 8.5 Domain Service: Work Language Coverage
+
+The Catalog domain service evaluates the recorded publication languages of a target work from a supplied collection of Edition entities. This operation crosses entity boundaries and is kept independent of persistence or application orchestration.
+
+| Component | Responsibility |
+| --- | --- |
+| WorkLanguageService | Apply language coverage rules to the supplied editions |
+| WorkLanguageCoverage | Immutable calculation result containing the WorkId, distinct language codes, examined edition count, and editions without recorded languages |
+
+The service exposes the following domain operation:
+
+```python
+assess(
+    work_id: WorkId,
+    editions: Iterable[Edition],
+) -> WorkLanguageCoverage
+```
+
+The service implements these rules:
+
+- Every supplied edition must reference the target WorkId. Unrelated editions are rejected.
+- Duplicate EditionIds are rejected to prevent double counting.
+- Publication language codes are deduplicated and returned as a frozenset of LanguageCode values.
+- Editions with empty language collections are counted separately.
+- Translation source languages are excluded from publication-language coverage.
+- Multilingual evidence is confirmed only when at least two distinct publication languages are observed.
+
+The result exposes language_count and has_multilingual_evidence as derived properties. A false evidence flag does not imply that the work is monolingual. Missing language information or an empty edition collection is insufficient to draw that conclusion.
+
+The service does not check whether the work exists in storage or whether every edition was supplied. Its results describe only the supplied edition collection. It performs no RDF queries, file access, or network operations.
+
+This policy builds on the ontology's hasEdition / hasLanguage relationship without introducing a new OWL class or altering existing SHACL rules. It is an independently testable Python implementation for bounded collections. Large-scale graph aggregation should use SPARQL with equivalent filtering, deduplication, and missing-data semantics; no full-dump Python entity loading is required.
+
+#### Domain and Application Service Boundary
+
+| Component | Responsibility |
+| --- | --- |
+| Repository | Retrieve a work or related editions |
+| WorkLanguageService | Evaluate the domain rules for a supplied collection |
+| Application service (planned) | Verify the work exists, query editions, invoke the domain service, and return a use-case result |
+
+A domain service performs domain behavior; an application service coordinates the use case and its dependencies. The future application service will complete the end-to-end catalog query without allowing the domain service to depend on storage infrastructure.
+
+### 8.6 Package Structure and Testing
 
 ```text
 src/biblio_graph/catalog/
 ├── domain/
 │   ├── entities.py
 │   ├── value_objects.py
-│   └── repositories.py
+│   ├── repositories.py
+│   ├── models.py
+│   └── services.py
 └── infrastructure/
     └── repositories/
         ├── memory.py
@@ -306,10 +351,11 @@ tests/catalog/
 ├── test_work.py
 ├── test_edition.py
 ├── test_reference_entities.py
-└── test_repositories.py
+├── test_repositories.py
+└── test_domain_services.py
 ```
 
-The repository files and repository tests represent the current integration milestone. The domain tests cover value-object validation, identity equality, optional attributes, and typed relationships. The repository test design uses parameterized fixtures to exercise the same lookup contract against memory and RDF adapters, plus a malformed RDF case.
+The domain tests cover value-object validation, identity equality, optional attributes, and typed relationships. Repository tests use parameterized fixtures to exercise the same lookup contract against memory and RDF adapters, plus a malformed RDF case. Domain service tests cover distinct languages, missing language information, empty editions, unrelated editions, duplicate editions, and exclusion of translation source languages.
 
 Run the suite from the repository root:
 
@@ -317,7 +363,7 @@ Run the suite from the repository root:
 PYTHONPATH=src uv run pytest -v
 ```
 
-Domain model tests have passed. The first repository test run and real-sample Author retrieval still require confirmation. A successful unit test on a synthetic RDF graph does not establish that the real sample maps correctly.
+Domain model, AuthorRepository, and WorkLanguageService tests have passed, and the AuthorRepository integration milestone has been confirmed. These results validate the current sample and tested behaviors, rather than all records in the complete dump.
 
 ## 9. Implementation Status and Next Steps
 
@@ -327,9 +373,11 @@ Domain model tests have passed. The first repository test run and real-sample Au
 - [x] Implement six Catalog entities and seven value objects.
 - [x] Verify the Catalog domain models with pytest.
 - [x] Evaluate consistency boundaries and defer transactional aggregates.
-- [x] Design the initial AuthorRepository contract and memory/RDF adapters.
-- [x] Verify repository contract tests and real RDF retrieval.
-- [ ] Design domain services, application services, and analytical query interfaces.
+- [x] Implement the initial AuthorRepository contract and memory/RDF adapters.
+- [x] Verify AuthorRepository tests and real RDF retrieval.
+- [x] Implement and verify WorkLanguageService and WorkLanguageCoverage.
+- [ ] Extend Work and Edition query access and implement the first application service.
+- [ ] Define analytical query interfaces.
 - [ ] Refactor the existing pipeline into domain-oriented Python modules.
 - [ ] Implement and validate the Catalog and Analytics query contracts.
 - [ ] Decide service and deployment boundaries based on implementation requirements.

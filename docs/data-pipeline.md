@@ -50,7 +50,7 @@ The initial validation identified a literal representation mismatch in the autho
 
 The corrected sample graph has passed SHACL validation (`Conforms: True`), and regression testing is marked complete in the project milestone. This result applies to the initial sample, not the complete Open Library dump.
 
-The generated RDF is the input to the Catalog context. The first RDFLib repository adapter is designed to reconstruct an Author entity from the explicitly typed RDF node and its properties. Repository retrieval against the real sample is a separate integration check; see [Domain Design](domain-design.md#84-repository-and-dependency-inversion).
+The generated RDF is the input to the Catalog context. The RDFLib AuthorRepository reconstructs an Author entity from the explicitly typed RDF node and its properties. AuthorRepository validation, including the real-sample retrieval milestone, is complete. Further Work and Edition retrieval and end-to-end application service integration remain to be implemented; see [Domain Design](domain-design.md#84-repository-and-dependency-inversion).
 
 ## Data Layout
 

@@ -6,7 +6,7 @@ The project focuses on semantic data organization, logical reasoning, data valid
 
 ## Current Status
 
-Ontology v1.0, SHACL validation, sample extraction, and RDF transformation are complete for the initial dataset. Strategic DDD has established three bounded contexts. The Catalog context now has six immutable Python entities and seven value objects, with domain model tests passing. The first read-only repository interface and its memory and RDFLib implementations are the current development milestone; repository tests and real-data retrieval remain to be confirmed.
+Ontology v1.0, SHACL validation, sample extraction, and RDF transformation are complete for the initial dataset. Strategic DDD has established three bounded contexts. The Catalog context now has six immutable Python entities and seven value objects, with domain model tests passing. The first read-only AuthorRepository and its memory and RDFLib adapters have been verified. WorkLanguageService now evaluates observed publication languages through tested domain rules. The next milestone is application service orchestration and Work/Edition query access.
 
 The ontology covers six core classes: Author, Work, Edition, Publisher, Subject, and Language.
 
@@ -25,7 +25,7 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | [Ontology Design](docs/ontology.md) | Core classes, semantic relationships, OWL reasoning, and identifiers |
 | [SHACL Data Validation](docs/shacl.md) | Validation rules, RDF fixtures, and automated tests |
 | [Data Pipeline](docs/data-pipeline.md) | Sample extraction, RDF mapping, and real-data validation status |
-| [Domain Design](docs/domain-design.md) | Strategic DDD, tactical domain models, aggregate decisions, and repository design |
+| [Domain Design](docs/domain-design.md) | Strategic DDD, tactical domain models, aggregate decisions, repositories, and domain services |
 
 ## Technology Stack
 
@@ -71,10 +71,10 @@ biblio-graph/
 ├── src/
 │   └── biblio_graph/
 │       └── catalog/
-│           ├── domain/          # Entities, value objects, repository interface
-│           └── infrastructure/  # Repository adapters (in progress)
+│           ├── domain/          # Entities, value objects, repositories, services
+│           └── infrastructure/  # Memory and RDF repository adapters
 ├── tests/
-│   ├── catalog/                 # Domain and repository tests
+│   ├── catalog/                 # Domain model, service, and repository tests
 │   ├── fixtures/rdf/
 │   └── test_shacl.py
 ├── pyproject.toml
@@ -98,9 +98,11 @@ biblio-graph/
 - [x] Implement the six Catalog entities and seven value objects
 - [x] Verify Catalog domain models with pytest
 - [x] Evaluate aggregate boundaries and defer transactional aggregates
-- [x] Design the first read-only repository contract and adapters
+- [x] Implement the first read-only AuthorRepository contract and adapters
 - [x] Verify AuthorRepository implementations and retrieval from real RDF
-- [ ] Define domain services, application services, and query interfaces
+- [x] Implement and test WorkLanguageService and WorkLanguageCoverage
+- [ ] Extend Work and Edition query access and implement the first application service
+- [ ] Define analytical query interfaces
 - [ ] Refactor the sample pipeline into domain-oriented application modules
 - [ ] Import a validated dataset into Apache Jena Fuseki
 - [ ] Develop SPARQL queries and analytical services
