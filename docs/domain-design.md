@@ -2,7 +2,7 @@
 
 This document describes the strategic and tactical Domain-Driven Design (DDD) of BiblioGraph, an ontology-driven, read-only bibliographic analytics platform based on Open Library.
 
-**Status:** Initial strategic design and Catalog entity/value-object models are established. Domain model tests have passed. AuthorRepository and its memory/RDF adapters have been verified. The first domain service, WorkLanguageService, and its domain calculation result have been implemented and tested. Application services, additional query interfaces, and deployment boundaries remain to be designed.
+**Status:** Initial strategic and Catalog tactical DDD design is complete for the first end-to-end use case. Domain models, read-only repositories, WorkLanguageService, GetWorkLanguageCoverage, RDF mapping adapters, and CLI composition have been implemented and verified against the sample. Remote knowledge graph access, Analytics implementation, and deployment boundaries remain future milestones.
 
 ## 1. Domain and Scope
 
@@ -101,7 +101,7 @@ Responsibilities:
 
 The [OWL ontology](../ontology/bibliograph.ttl) provides the semantic foundation. The six core concepts now have initial Python domain models. Additional models will be introduced only where required by application behavior. OWL classes do not automatically require corresponding Python classes or aggregates.
 
-The Catalog context owns the interpretation of bibliographic concepts. The initial read-only repository contract isolates callers from the details of RDF storage and querying.
+The Catalog context owns the interpretation of bibliographic concepts. The read-only repository contracts isolate callers from the details of RDF storage and querying.
 
 ### 4.3 Analytics Context
 
@@ -180,7 +180,7 @@ The Catalog should expose clearly defined read-only access to bibliographic know
 
 Analytics consumes this knowledge and defines its own metric and read-model semantics. In the Customer-Supplier relationship, the Catalog considers analytical requirements while maintaining the integrity of its vocabulary and contracts.
 
-The actual interface and storage access strategy remain open. Direct access to a shared RDF store is acceptable for the initial read-only system if its semantic contracts and responsibilities are kept explicit. Independent service deployments and separate databases are not assumed.
+Local Catalog access currently uses Python repository ports and RDFLib adapters. The remote interface and storage access strategy remain open. Direct access to a shared RDF store is acceptable for the initial read-only system if its semantic contracts and responsibilities are kept explicit. Independent service deployments and separate databases are not assumed.
 
 ### 5.4 Shared Kernel
 
@@ -261,11 +261,23 @@ Inverse and property-chain relationships remain available through graph queries 
 
 ### 8.4 Repository and Dependency Inversion
 
-The first repository contract is a read-only Python Protocol defined in the Catalog domain layer:
+The read-only repository ports are Python Protocols defined in the Catalog domain layer:
 
 ```python
 class AuthorRepository(Protocol):
     def get(self, author_id: AuthorId) -> Author | None:
+        ...
+
+
+class WorkRepository(Protocol):
+    def exists(self, work_id: WorkId) -> bool:
+        ...
+
+
+class EditionRepository(Protocol):
+    def find_by_work_id(
+        self, work_id: WorkId
+    ) -> tuple[Edition, ...]:
         ...
 ```
 
@@ -273,20 +285,24 @@ class AuthorRepository(Protocol):
 | --- | --- |
 | MemoryAuthorRepository | In-memory lookup for unit tests; rejects duplicate author identifiers |
 | RdfAuthorRepository | RDFLib-based lookup and conversion from RDF to Author |
+| MemoryWorkRepository | In-memory existence check |
+| RdfWorkRepository | Explicit Work type and Open Library key validation |
+| MemoryEditionRepository | In-memory Edition filtering by WorkId |
+| RdfEditionRepository | RDF editionOf lookup with RdfEditionMapper |
 | Fuseki adapter (planned) | Remote knowledge graph access through a future query interface |
 
-The RDF adapter receives a Graph through constructor injection; it does not load the source file on every query. It locates the RDF node using the existing namespace and final segment of the Open Library key, checks explicit Author membership and key consistency, and converts RDF literals for name and optional dates into a domain object. A missing author returns None; malformed required data raises an error. Multiple values for single-valued properties are rejected rather than silently selecting one.
+The RDF adapters receive a Graph through constructor injection; they do not load the source file on every query. The Author adapter locates the RDF node using the existing namespace and final segment of the Open Library key, checks explicit Author membership and key consistency, and converts RDF literals for name and optional dates into a domain object. A missing author returns None; malformed required data raises an error. Multiple values for single-valued properties are rejected rather than silently selecting one.
 
 ```mermaid
 flowchart TD
-    APP["Application services (planned)"] --> PORT["AuthorRepository Protocol"]
+    APP["Catalog caller"] --> PORT["AuthorRepository Protocol"]
     PORT --> MODEL["Author and AuthorId"]
     MEM["MemoryAuthorRepository"] -. implements .-> PORT
     RDF["RdfAuthorRepository"] -. implements .-> PORT
     RDF --> GRAPH["Injected RDFLib Graph"]
 ```
 
-The domain layer has no RDFLib, FastAPI, or database dependency. Adapters import and conform to domain-facing contracts. Since the Catalog is read-only, this repository-style query port does not expose add, save, or delete methods. Additional entity repositories will be introduced when justified by use cases; analytical aggregation can use dedicated SPARQL query interfaces.
+The domain layer has no RDFLib, FastAPI, or database dependency. Adapters import and conform to domain-facing contracts. Since the Catalog is read-only, this repository-style query port does not expose add, save, or delete methods. Work and Edition ports have been added to support the first application service; further repository operations will be introduced only when justified by use cases. Analytical aggregation can use dedicated SPARQL query interfaces.
 
 ### 8.5 Domain Service: Work Language Coverage
 
@@ -325,13 +341,73 @@ This policy builds on the ontology's hasEdition / hasLanguage relationship witho
 
 | Component | Responsibility |
 | --- | --- |
-| Repository | Retrieve a work or related editions |
+| Repository | Verify a work exists or retrieve related editions |
 | WorkLanguageService | Evaluate the domain rules for a supplied collection |
-| Application service (planned) | Verify the work exists, query editions, invoke the domain service, and return a use-case result |
+| GetWorkLanguageCoverage | Verify the work exists, query editions, invoke the domain service, and return a use-case result |
 
-A domain service performs domain behavior; an application service coordinates the use case and its dependencies. The future application service will complete the end-to-end catalog query without allowing the domain service to depend on storage infrastructure.
+A domain service performs domain behavior; an application service coordinates the use case and its dependencies. The implemented application service completes the end-to-end Catalog query without allowing the domain service to depend on storage infrastructure.
 
-### 8.6 Package Structure and Testing
+### 8.6 Application Service
+
+GetWorkLanguageCoverage is the first use case in the Catalog application layer (application/use_cases.py). Its constructor receives a WorkRepository, an EditionRepository, and a WorkLanguageService.
+
+The execute(work_id) operation:
+
+1. Checks the existence of the target work.
+2. Raises WorkNotFoundError if no matching work exists.
+3. Retrieves the supplied work's editions through EditionRepository.
+4. Delegates language coverage rules to WorkLanguageService.
+5. Returns WorkLanguageCoverage.
+
+A missing work is distinct from an existing work with no editions. The latter produces a valid empty coverage result. The application service coordinates the use case without duplicating domain calculations or depending on RDFLib, HTTP, or a particular storage technology.
+
+### 8.7 Infrastructure Adapters and RDF Mapping
+
+The Infrastructure layer implements domain-facing repository ports. The memory and RDF adapters can be injected into the same application service.
+
+RdfWorkRepository validates explicit Work membership and identity. RdfEditionRepository locates related Edition nodes through editionOf, so the inverse hasEdition property need not be materialized. RdfEditionMapper reconstructs the complete initial Edition domain model from RDF.
+
+| RDF representation | Domain representation |
+| --- | --- |
+| Open Library key literal | EditionId or WorkId |
+| hasTitle, hasPublishDate, hasPhysicalFormat | Title and optional string attributes |
+| hasPageCount | PageCount, or None when absent |
+| publishedBy / hasSubject | PublisherId / SubjectId, using existing RDF local identifiers |
+| hasLanguage / translatedFromLanguage | LanguageCode values read from the corresponding Language nodes |
+
+The mapper checks explicit Edition type, identity consistency, the required Work reference, single-valued attributes, and required literals. Existing Publisher and Subject identifiers are reused to avoid incompatible identity generation. The original source data and RDF graph are not modified during retrieval.
+
+Shared RDF helpers and the namespace are defined in rdf_mapping.py. The Author adapter retains its existing lookup behavior. The current implementation reads explicit RDF statements without requiring reasoning at query time.
+
+### 8.8 Composition Root and End-to-End Use Case
+
+scripts/query_work_languages.py is the initial CLI entry point and composition root. It loads the sample RDF graph, creates the repositories and domain service, injects them into GetWorkLanguageCoverage, and serializes the result to JSON.
+
+```mermaid
+flowchart TD
+    CLI["CLI / Composition Root"] --> APP["GetWorkLanguageCoverage"]
+    CLI --> GRAPH["Load sample.ttl"]
+    APP --> WP["WorkRepository Protocol"]
+    APP --> EP["EditionRepository Protocol"]
+    APP --> DS["WorkLanguageService"]
+    DS --> RESULT["WorkLanguageCoverage"]
+    WR["RdfWorkRepository"] -. implements .-> WP
+    ER["RdfEditionRepository"] -. implements .-> EP
+    WR --> GRAPH
+    ER --> GRAPH
+    ER --> MAP["RdfEditionMapper"]
+    MAP --> MODEL["Edition / Value Objects"]
+```
+
+The diagram shows both runtime assembly and use-case relationships. Application and domain code depend on repository contracts, while infrastructure implements those contracts. The CLI is the outer boundary that knows the concrete adapter types.
+
+```bash
+PYTHONPATH=src uv run python scripts/query_work_languages.py /works/OL14903346W
+```
+
+This use case is verified against the local RDF sample. It is not a full-catalog analytics query. A future remote Fuseki adapter should preserve the repository contract and tested semantics rather than require changes to the domain service.
+
+### 8.9 Package Structure and Testing
 
 ```text
 src/biblio_graph/catalog/
@@ -341,10 +417,16 @@ src/biblio_graph/catalog/
 │   ├── repositories.py
 │   ├── models.py
 │   └── services.py
+├── application/
+│   └── use_cases.py
 └── infrastructure/
     └── repositories/
         ├── memory.py
-        └── rdf.py
+        ├── rdf.py
+        └── rdf_mapping.py
+
+scripts/
+└── query_work_languages.py
 
 tests/catalog/
 ├── test_author.py
@@ -352,10 +434,12 @@ tests/catalog/
 ├── test_edition.py
 ├── test_reference_entities.py
 ├── test_repositories.py
-└── test_domain_services.py
+├── test_domain_services.py
+├── test_application_services.py
+└── test_rdf_adapters.py
 ```
 
-The domain tests cover value-object validation, identity equality, optional attributes, and typed relationships. Repository tests use parameterized fixtures to exercise the same lookup contract against memory and RDF adapters, plus a malformed RDF case. Domain service tests cover distinct languages, missing language information, empty editions, unrelated editions, duplicate editions, and exclusion of translation source languages.
+The domain tests cover value-object validation, identity equality, optional attributes, and typed relationships. Repository tests use parameterized fixtures to exercise the same lookup contract against memory and RDF adapters, plus a malformed RDF case. Domain service tests cover distinct languages, missing language information, empty editions, unrelated editions, duplicate editions, and exclusion of translation source languages. Application service tests cover successful execution, unknown works, and existing works without editions. RDF adapter tests cover Work existence, Edition mapping, missing required data, and end-to-end use-case integration.
 
 Run the suite from the repository root:
 
@@ -363,7 +447,7 @@ Run the suite from the repository root:
 PYTHONPATH=src uv run pytest -v
 ```
 
-Domain model, AuthorRepository, and WorkLanguageService tests have passed, and the AuthorRepository integration milestone has been confirmed. These results validate the current sample and tested behaviors, rather than all records in the complete dump.
+The domain, repository, application service, and RDF adapter tests have passed. The CLI integration against the corrected real RDF sample has also been confirmed. These results validate the tested behaviors and sample data; full-dump conformance, production performance, and remote repository compatibility have not yet been established.
 
 ## 9. Implementation Status and Next Steps
 
@@ -376,13 +460,17 @@ Domain model, AuthorRepository, and WorkLanguageService tests have passed, and t
 - [x] Implement the initial AuthorRepository contract and memory/RDF adapters.
 - [x] Verify AuthorRepository tests and real RDF retrieval.
 - [x] Implement and verify WorkLanguageService and WorkLanguageCoverage.
-- [ ] Extend Work and Edition query access and implement the first application service.
+- [x] Implement and verify Work and Edition repository ports and adapters.
+- [x] Implement and verify GetWorkLanguageCoverage.
+- [x] Implement RdfEditionMapper and shared RDF helpers.
+- [x] Establish CLI composition and verify the end-to-end use case.
+- [ ] Develop SPARQL query capabilities, deploy Fuseki, and implement remote adapters.
 - [ ] Define analytical query interfaces.
 - [ ] Refactor the existing pipeline into domain-oriented Python modules.
 - [ ] Implement and validate the Catalog and Analytics query contracts.
 - [ ] Decide service and deployment boundaries based on implementation requirements.
 
-The design remains an evolving baseline. No separate microservice deployment or full-dump import is claimed at this stage.
+This completes the initial Catalog tactical DDD milestone. The design remains an evolving baseline; no separate microservice deployment, full-dump import, or complete Analytics implementation is claimed at this stage.
 
 ## Related Documentation
 

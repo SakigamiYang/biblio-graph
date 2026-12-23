@@ -6,7 +6,9 @@ The project focuses on semantic data organization, logical reasoning, data valid
 
 ## Current Status
 
-Ontology v1.0, SHACL validation, sample extraction, and RDF transformation are complete for the initial dataset. Strategic DDD has established three bounded contexts. The Catalog context now has six immutable Python entities and seven value objects, with domain model tests passing. The first read-only AuthorRepository and its memory and RDFLib adapters have been verified. WorkLanguageService now evaluates observed publication languages through tested domain rules. The next milestone is application service orchestration and Work/Edition query access.
+Ontology v1.0, SHACL validation, sample extraction, and RDF transformation are complete for the initial dataset. Strategic DDD has established three bounded contexts, and the initial Catalog tactical design and its first end-to-end use case have been implemented and verified.
+
+The Catalog includes six immutable entities, seven value objects, read-only repository ports, memory and RDFLib adapters, a domain service, an application service, and a CLI composition root. The work-language coverage use case runs against the validated RDF sample and returns JSON results. The next phase is SPARQL and Apache Jena Fuseki integration.
 
 The ontology covers six core classes: Author, Work, Edition, Publisher, Subject, and Language.
 
@@ -25,7 +27,7 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | [Ontology Design](docs/ontology.md) | Core classes, semantic relationships, OWL reasoning, and identifiers |
 | [SHACL Data Validation](docs/shacl.md) | Validation rules, RDF fixtures, and automated tests |
 | [Data Pipeline](docs/data-pipeline.md) | Sample extraction, RDF mapping, and real-data validation status |
-| [Domain Design](docs/domain-design.md) | Strategic DDD, tactical domain models, aggregate decisions, repositories, and domain services |
+| [Domain Design](docs/domain-design.md) | Strategic DDD, tactical domain models, aggregate decisions, repositories, domain and application services, and RDF adapters |
 
 ## Technology Stack
 
@@ -54,7 +56,15 @@ uv run pyshacl -s ontology/shapes/bibliograph.shacl.ttl -i none -f human data/rd
 PYTHONPATH=src uv run pytest -v
 ```
 
-See the documentation above for individual steps and expected validation results.
+Run the first end-to-end Catalog use case against the generated RDF sample:
+
+```bash
+PYTHONPATH=src uv run python scripts/query_work_languages.py /works/OL14903346W
+```
+
+The example returns observed publication languages, edition counts, missing-language counts, and multilingual evidence as JSON. Results describe the loaded sample, not the complete Open Library dataset.
+
+See the documentation above for individual steps and validation details.
 
 ## Project Structure
 
@@ -67,14 +77,18 @@ biblio-graph/
 │   ├── data-pipeline.md
 │   └── domain-design.md
 ├── ontology/       # OWL ontology, JSON schemas, and SHACL shapes
-├── scripts/        # Data extraction and transformation
+├── scripts/        # Extraction, RDF transformation, and query CLI
+│   ├── extract_sample.py
+│   ├── transform_sample_to_rdf.py
+│   └── query_work_languages.py
 ├── src/
 │   └── biblio_graph/
 │       └── catalog/
 │           ├── domain/          # Entities, value objects, repositories, services
-│           └── infrastructure/  # Memory and RDF repository adapters
+│           ├── application/     # Use cases
+│           └── infrastructure/  # Memory and RDF repository adapters, mappers
 ├── tests/
-│   ├── catalog/                 # Domain model, service, and repository tests
+│   ├── catalog/                 # Domain, application, repository, and integration tests
 │   ├── fixtures/rdf/
 │   └── test_shacl.py
 ├── pyproject.toml
@@ -101,11 +115,15 @@ biblio-graph/
 - [x] Implement the first read-only AuthorRepository contract and adapters
 - [x] Verify AuthorRepository implementations and retrieval from real RDF
 - [x] Implement and test WorkLanguageService and WorkLanguageCoverage
-- [ ] Extend Work and Edition query access and implement the first application service
-- [ ] Define analytical query interfaces
+- [x] Implement Work and Edition repository ports and memory/RDF adapters
+- [x] Implement and test GetWorkLanguageCoverage
+- [x] Separate RDF mapping from repository access
+- [x] Establish a CLI composition root and verify end-to-end retrieval from the RDF sample
+- [ ] Develop SPARQL query capabilities
+- [ ] Deploy Apache Jena Fuseki and import a validated RDF dataset
+- [ ] Implement remote SPARQL adapters and verify repository compatibility
+- [ ] Define and implement Analytics query interfaces and analytical services
 - [ ] Refactor the sample pipeline into domain-oriented application modules
-- [ ] Import a validated dataset into Apache Jena Fuseki
-- [ ] Develop SPARQL queries and analytical services
 - [ ] Design and implement domain-oriented microservices
 - [ ] Build and deploy interactive analytics dashboards
 

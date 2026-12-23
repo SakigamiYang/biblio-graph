@@ -50,7 +50,22 @@ The initial validation identified a literal representation mismatch in the autho
 
 The corrected sample graph has passed SHACL validation (`Conforms: True`), and regression testing is marked complete in the project milestone. This result applies to the initial sample, not the complete Open Library dump.
 
-The generated RDF is the input to the Catalog context. The RDFLib AuthorRepository reconstructs an Author entity from the explicitly typed RDF node and its properties. AuthorRepository validation, including the real-sample retrieval milestone, is complete. Further Work and Edition retrieval and end-to-end application service integration remain to be implemented; see [Domain Design](domain-design.md#84-repository-and-dependency-inversion).
+## 4. Query the validated RDF sample
+
+The generated RDF is the input to the Catalog context. The RDFLib adapters provide Author retrieval, Work existence checks, and Edition retrieval. RdfEditionMapper converts RDF identifiers, literals, and object-property references into the Catalog's domain entities and value objects.
+
+The CLI assembles the RDF repositories, WorkLanguageService, and GetWorkLanguageCoverage application service. Run it from the project root after generating the sample:
+
+```bash
+PYTHONPATH=src uv run python scripts/query_work_languages.py /works/OL14903346W
+```
+
+The JSON result contains work_id, edition_count, language_count, language_codes, editions_without_language, and has_multilingual_evidence. Missing or incomplete language data is preserved in the coverage result; translation source languages do not count as observed publication languages.
+
+The local RDF retrieval and end-to-end integration milestone has passed validation. Results remain limited to the loaded sample. Full-dump processing, Fuseki ingestion, and remote SPARQL queries are future milestones.
+
+See [Domain Design](domain-design.md#87-infrastructure-adapters-and-rdf-mapping) for the architecture and mapping boundaries.
+
 
 ## Data Layout
 
