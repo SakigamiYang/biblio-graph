@@ -1,6 +1,6 @@
 # BiblioGraph
 
-BiblioGraph is an ontology-driven bibliographic analytics platform based on the [Open Library dataset](https://openlibrary.org/developers/dumps). It explores ontology engineering, knowledge graphs, Domain-Driven Design (DDD), and microservice architecture through a read-only data analytics system with interactive dashboards.
+BiblioGraph is an ontology-driven bibliographic analytics platform based on the [Open Library dataset](https://openlibrary.org/developers/dumps). It explores ontology engineering, relational database engineering, Domain-Driven Design (DDD), and microservice architecture through a read-only data analytics system with interactive dashboards.
 
 The project focuses on semantic data organization, logical reasoning, data validation, and analytical queries. The original Open Library data remains unchanged.
 
@@ -8,7 +8,7 @@ The project focuses on semantic data organization, logical reasoning, data valid
 
 Ontology v1.0, SHACL validation, sample extraction, and RDF transformation are complete for the initial dataset. Strategic DDD has established three bounded contexts, and the initial Catalog tactical design and its first end-to-end use case have been implemented and verified.
 
-The Catalog includes six immutable entities, seven value objects, read-only repository ports, memory and RDFLib adapters, a domain service, an application service, and a CLI composition root. The work-language coverage use case runs against the validated RDF sample and returns JSON results. The next phase is SPARQL and Apache Jena Fuseki integration.
+The Catalog includes six immutable entities, seven value objects, read-only repository ports, memory and RDFLib adapters, a domain service, an application service, and a CLI composition root. The work-language coverage use case runs against the validated RDF sample and returns JSON results. PostgreSQL is now the selected persistence engine. Conceptual and logical modeling, normalization, identity and key design, integrity rules, and local PostgreSQL deployment are complete. Physical schema implementation, ingestion, and PostgreSQL repository adapters remain pending. The RDF implementation is retained as a verified prototype.
 
 The ontology covers six core classes: Author, Work, Edition, Publisher, Subject, and Language.
 
@@ -18,7 +18,7 @@ The ontology covers six core classes: Author, Work, Edition, Publisher, Subject,
 - Dump: [All Types Dump](https://openlibrary.org/data/ol_dump_latest.txt.gz)
 - Local snapshot: `ol_dump_2026-10-31.txt`
 
-The project uses a static Open Library data dump and its accompanying JSON schemas. Source records are extracted into JSONL and transformed into RDF while preserving Open Library identifiers and retaining the original dataset.
+The project uses a static Open Library data dump and its accompanying JSON schemas. Source records are extracted into JSONL and were transformed into RDF for the initial prototype. The planned relational ingestion pipeline will consume JSONL directly while preserving Open Library identifiers and retaining the original dataset.
 
 ## Documentation
 
@@ -27,6 +27,7 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | [Ontology Design](docs/ontology.md) | Core classes, semantic relationships, OWL reasoning, and identifiers |
 | [SHACL Data Validation](docs/shacl.md) | Validation rules, RDF fixtures, and automated tests |
 | [Data Pipeline](docs/data-pipeline.md) | Sample extraction, RDF mapping, and real-data validation status |
+| [Database Design](docs/database-design.md) | Relational modeling, normalization, keys, constraints, and PostgreSQL deployment |
 | [Domain Design](docs/domain-design.md) | Strategic DDD, tactical domain models, aggregate decisions, repositories, domain and application services, and RDF adapters |
 
 ## Technology Stack
@@ -38,13 +39,29 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | Data validation | SHACL, pySHACL |
 | Development and testing | uv, pytest, RDFLib |
 | Data processing | Python, JSONL, RDFLib |
-| Knowledge graph (planned) | Apache Jena Fuseki, SPARQL |
+| Primary persistence | PostgreSQL 18 |
+| Relational queries (planned) | SQL |
 | Domain modeling | Python, dataclasses, DDD |
 | Backend (planned) | FastAPI |
-| Deployment (planned) | Docker, Docker Compose, Rancher Desktop |
+| Local deployment | Docker, Docker Compose, Rancher Desktop |
 | Visualization (planned) | Interactive analytics dashboard |
 
 ## Quick Start
+
+### PostgreSQL environment
+
+With the local `.env` configured and Docker running:
+
+```bash
+uv sync
+docker compose up -d
+docker compose ps
+uv run --env-file .env python scripts/check_database.py
+```
+
+The connection has been verified with `biblio_reader`. Business tables and their access permissions are not yet implemented or verified. Keep `.env` out of version control.
+
+### Verified RDF prototype
 
 From the repository root, with [uv](https://docs.astral.sh/uv/) installed and the local dump in `data/raw/`:
 
@@ -75,12 +92,14 @@ biblio-graph/
 │   ├── ontology.md
 │   ├── shacl.md
 │   ├── data-pipeline.md
-│   └── domain-design.md
+│   ├── domain-design.md
+│   └── database-design.md
 ├── ontology/       # OWL ontology, JSON schemas, and SHACL shapes
 ├── scripts/        # Extraction, RDF transformation, and query CLI
 │   ├── extract_sample.py
 │   ├── transform_sample_to_rdf.py
-│   └── query_work_languages.py
+│   ├── query_work_languages.py
+│   └── check_database.py
 ├── src/
 │   └── biblio_graph/
 │       └── catalog/
@@ -119,9 +138,15 @@ biblio-graph/
 - [x] Implement and test GetWorkLanguageCoverage
 - [x] Separate RDF mapping from repository access
 - [x] Establish a CLI composition root and verify end-to-end retrieval from the RDF sample
-- [ ] Develop SPARQL query capabilities
-- [ ] Deploy Apache Jena Fuseki and import a validated RDF dataset
-- [ ] Implement remote SPARQL adapters and verify repository compatibility
+- [x] Select PostgreSQL and define the relational persistence strategy
+- [x] Complete conceptual and logical entity-relationship modeling
+- [x] Review database normalization
+- [x] Define identity and key strategy
+- [x] Define data integrity and constraints
+- [x] Deploy PostgreSQL locally and verify the reader connection
+- [ ] Design and implement the physical database schema
+- [ ] Implement relational ingestion and data quality checks
+- [ ] Implement PostgreSQL repository adapters and verify compatibility
 - [ ] Define and implement Analytics query interfaces and analytical services
 - [ ] Refactor the sample pipeline into domain-oriented application modules
 - [ ] Design and implement domain-oriented microservices

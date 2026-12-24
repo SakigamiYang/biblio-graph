@@ -2,7 +2,7 @@
 
 This document describes the strategic and tactical Domain-Driven Design (DDD) of BiblioGraph, an ontology-driven, read-only bibliographic analytics platform based on Open Library.
 
-**Status:** Initial strategic and Catalog tactical DDD design is complete for the first end-to-end use case. Domain models, read-only repositories, WorkLanguageService, GetWorkLanguageCoverage, RDF mapping adapters, and CLI composition have been implemented and verified against the sample. Remote knowledge graph access, Analytics implementation, and deployment boundaries remain future milestones.
+**Status:** Initial strategic and Catalog tactical DDD design is complete for the first end-to-end use case. Domain models, read-only repositories, WorkLanguageService, GetWorkLanguageCoverage, RDF mapping adapters, and CLI composition have been implemented and verified against the sample. PostgreSQL has been selected and deployed locally. Relational ingestion, PostgreSQL adapters, Analytics implementation, and service deployment boundaries remain future milestones.
 
 ## 1. Domain and Scope
 
@@ -18,7 +18,7 @@ The system organizes bibliographic knowledge, preserves semantic relationships b
 - Support semantic exploration, publication trends, language distributions, and other analytical queries.
 - Provide results through a read-only dashboard.
 
-Library inventory, borrowing, membership management, and user-facing create, update, and delete operations are outside the current scope. Dataset ingestion may write derived RDF to the knowledge graph; the original snapshot remains unchanged.
+Library inventory, borrowing, membership management, and user-facing create, update, and delete operations are outside the current scope. Offline dataset ingestion will write normalized records to PostgreSQL; the original snapshot remains unchanged.
 
 ## 2. Subdomains
 
@@ -28,7 +28,7 @@ Library inventory, borrowing, membership management, and user-facing create, upd
 | Bibliographic Analytics | Core | Define and compute analytical metrics, trends, distributions, and statistics. |
 | Dataset Ingestion & Quality | Supporting | Extract, normalize, transform, validate, and import source records. |
 
-Both core subdomains contribute to the project's educational and analytical objectives. No generic subdomain is currently required. Common infrastructure such as logging, RDF storage, and container orchestration does not automatically constitute a business subdomain.
+Both core subdomains contribute to the project's educational and analytical objectives. No generic subdomain is currently required. Common infrastructure such as logging, database storage, and container orchestration does not automatically constitute a business subdomain.
 
 ## 3. Ubiquitous Language
 
@@ -56,7 +56,7 @@ The term Book is avoided when it could refer to either a work or an edition.
 | --- | --- |
 | Dataset Snapshot | A fixed version of the source dataset used by an ingestion run. |
 | Source Record | A record expressed in the external Open Library format. |
-| Dataset Validation | Evaluation of generated RDF against the agreed SHACL shapes. |
+| Dataset Validation | Evaluation of source and derived data against applicable validation rules, including SHACL for the RDF prototype. |
 | Validation Report | The result of that evaluation, including conformance and reported violations. |
 | Work Count | Number of distinct works within a specified scope. |
 | Edition Count | Number of distinct editions within a specified scope. |
@@ -82,7 +82,7 @@ Responsibilities:
 
 - Read the static Open Library dump and extract linked records.
 - Resolve external references and retain source identifiers.
-- Normalize and map source values to bibliographic RDF.
+- Normalize and map source values to the bibliographic persistence model.
 - Apply SHACL validation and report data quality problems.
 - Prepare datasets for import into the knowledge graph without altering the source snapshot.
 
@@ -101,7 +101,7 @@ Responsibilities:
 
 The [OWL ontology](../ontology/bibliograph.ttl) provides the semantic foundation. The six core concepts now have initial Python domain models. Additional models will be introduced only where required by application behavior. OWL classes do not automatically require corresponding Python classes or aggregates.
 
-The Catalog context owns the interpretation of bibliographic concepts. The read-only repository contracts isolate callers from the details of RDF storage and querying.
+The Catalog context owns the interpretation of bibliographic concepts. The read-only repository contracts isolate callers from the details of storage and querying.
 
 ### 4.3 Analytics Context
 
@@ -129,7 +129,7 @@ flowchart TD
     D["Dashboard (presentation)"]
 
     OL -->|"Source records / ACL"| I
-    I -->|"Validated RDF / Published Language"| C
+    I -->|"Validated bibliographic data / Published Language"| C
     C -->|"Query contract / OHS and Customer-Supplier"| A
     A -->|"Analytical read models"| D
 ```
@@ -137,7 +137,7 @@ flowchart TD
 | Upstream | Downstream | Selected Pattern | Exchange |
 | --- | --- | --- | --- |
 | Open Library | Ingestion | Anti-Corruption Layer (ACL) | Source TSV and JSON records |
-| Ingestion | Catalog | Published Language (PL) | RDF conforming to the ontology and SHACL exchange contract |
+| Ingestion | Catalog | Published Language (PL) | Validated bibliographic data conforming to the agreed semantic and relational contracts |
 | Catalog | Analytics | Open Host Service (OHS), Customer-Supplier (C/S) | Bibliographic query results through a defined interface |
 | Analytics | Dashboard | Presentation boundary | Analytical results and read models |
 
@@ -151,7 +151,7 @@ The current transformation script already performs some ACL responsibilities. Ta
 
 ### 5.2 Published Language
 
-The exchange contract between Ingestion and Catalog consists of:
+The initial RDF prototype used the following exchange contract:
 
 | Component | Role |
 | --- | --- |
@@ -166,7 +166,7 @@ Version IRI: https://z-yang.org/ontology/library/1.0.0
 
 Entity namespace: https://z-yang.org/ontology/library#
 
-The Catalog can accept the agreed RDF representation independently of the original source format. OWL reasoning and SHACL validation serve complementary roles; inferred relationships need not be duplicated in the input graph unless required by the exchange contract.
+The RDF prototype accepts the agreed RDF representation independently of the original source format. The relational implementation will instead use normalized records and the constraints in [Database Design](database-design.md). OWL reasoning and SHACL validation serve complementary roles; inferred relationships need not be duplicated in the input graph unless required by the exchange contract.
 
 The Catalog owns the bibliographic meaning of this contract, even though validated data flows from Ingestion to Catalog. Changes to the vocabulary and shapes must be coordinated with their consumers.
 
@@ -175,12 +175,12 @@ The Catalog owns the bibliographic meaning of this contract, even though validat
 The Catalog should expose clearly defined read-only access to bibliographic knowledge. Candidate interfaces include:
 
 - A repository or query interface within the initial Python application.
-- A read-only SPARQL endpoint for graph queries and aggregation.
+- Dedicated SQL-backed query interfaces for analytical aggregation.
 - REST endpoints for standard bibliographic queries when justified by application requirements.
 
 Analytics consumes this knowledge and defines its own metric and read-model semantics. In the Customer-Supplier relationship, the Catalog considers analytical requirements while maintaining the integrity of its vocabulary and contracts.
 
-Local Catalog access currently uses Python repository ports and RDFLib adapters. The remote interface and storage access strategy remain open. Direct access to a shared RDF store is acceptable for the initial read-only system if its semantic contracts and responsibilities are kept explicit. Independent service deployments and separate databases are not assumed.
+The verified prototype uses Python repository ports and RDFLib adapters. PostgreSQL is the selected runtime persistence engine. New adapters will implement the existing ports; dedicated SQL query interfaces may support analytics. Independent service deployments and separate databases are not assumed.
 
 ### 5.4 Shared Kernel
 
@@ -190,8 +190,8 @@ A separate shared_kernel package will not be introduced until concrete shared do
 
 ## 6. Architecture Principles
 
-- Keep the original Open Library snapshot unchanged and distinguish source data from derived RDF.
-- Maintain semantic consistency through the ontology and explicit validation through SHACL.
+- Keep the original Open Library snapshot unchanged and distinguish source data from derived representations.
+- Maintain semantic consistency through the ontology, with SHACL for RDF artifacts and ingestion/domain/database validation for relational data.
 - Keep source-specific parsing and translation inside the Ingestion boundary.
 - Keep analytical definitions separate from catalog entity representations.
 - Avoid artificial CRUD workflows, transactional aggregates, or domain events introduced solely to exercise a pattern.
@@ -242,7 +242,7 @@ Entities and value objects use frozen, slotted Python dataclasses. Entity equali
 | LanguageCode | Three lowercase letters; format validation only |
 | PageCount | Strictly positive integer; booleans and non-integers are rejected |
 
-Publisher and Subject identifiers are generated from normalized source names. They are local identities, not authoritative real-world entity resolution. Repository adapters must reuse the existing RDF identifiers instead of creating competing identifiers.
+Publisher and Subject identifiers are generated from normalized source names. They are local identities, not authoritative real-world entity resolution. RDF adapters reuse existing RDF identifiers. PostgreSQL adapters must preserve domain identity according to the database key strategy.
 
 The initial entities reject blank required names and titles, enforce typed references, and require exactly one WorkId on Edition. Empty optional reference collections represent the absence of recorded information. Python validates the structure of a reference, while SHACL checks the corresponding graph relationship. The stricter local name/title rules should be checked against real data as the mapping expands.
 
@@ -289,7 +289,7 @@ class EditionRepository(Protocol):
 | RdfWorkRepository | Explicit Work type and Open Library key validation |
 | MemoryEditionRepository | In-memory Edition filtering by WorkId |
 | RdfEditionRepository | RDF editionOf lookup with RdfEditionMapper |
-| Fuseki adapter (planned) | Remote knowledge graph access through a future query interface |
+| PostgreSQL adapters (planned) | Relational access through existing repository ports |
 
 The RDF adapters receive a Graph through constructor injection; they do not load the source file on every query. The Author adapter locates the RDF node using the existing namespace and final segment of the Open Library key, checks explicit Author membership and key consistency, and converts RDF literals for name and optional dates into a domain object. A missing author returns None; malformed required data raises an error. Multiple values for single-valued properties are rejected rather than silently selecting one.
 
@@ -302,7 +302,7 @@ flowchart TD
     RDF --> GRAPH["Injected RDFLib Graph"]
 ```
 
-The domain layer has no RDFLib, FastAPI, or database dependency. Adapters import and conform to domain-facing contracts. Since the Catalog is read-only, this repository-style query port does not expose add, save, or delete methods. Work and Edition ports have been added to support the first application service; further repository operations will be introduced only when justified by use cases. Analytical aggregation can use dedicated SPARQL query interfaces.
+The domain layer has no RDFLib, FastAPI, or database dependency. Adapters import and conform to domain-facing contracts. Since the Catalog is read-only, this repository-style query port does not expose add, save, or delete methods. Work and Edition ports have been added to support the first application service; further repository operations will be introduced only when justified by use cases. Analytical aggregation can use dedicated SQL query interfaces.
 
 ### 8.5 Domain Service: Work Language Coverage
 
@@ -335,7 +335,7 @@ The result exposes language_count and has_multilingual_evidence as derived prope
 
 The service does not check whether the work exists in storage or whether every edition was supplied. Its results describe only the supplied edition collection. It performs no RDF queries, file access, or network operations.
 
-This policy builds on the ontology's hasEdition / hasLanguage relationship without introducing a new OWL class or altering existing SHACL rules. It is an independently testable Python implementation for bounded collections. Large-scale graph aggregation should use SPARQL with equivalent filtering, deduplication, and missing-data semantics; no full-dump Python entity loading is required.
+This policy builds on the ontology's hasEdition / hasLanguage relationship without introducing a new OWL class or altering existing SHACL rules. It is an independently testable Python implementation for bounded collections. Large-scale relational aggregation should use SQL with equivalent filtering, deduplication, and missing-data semantics; no full-dump Python entity loading is required.
 
 #### Domain and Application Service Boundary
 
@@ -405,7 +405,7 @@ The diagram shows both runtime assembly and use-case relationships. Application 
 PYTHONPATH=src uv run python scripts/query_work_languages.py /works/OL14903346W
 ```
 
-This use case is verified against the local RDF sample. It is not a full-catalog analytics query. A future remote Fuseki adapter should preserve the repository contract and tested semantics rather than require changes to the domain service.
+This use case is verified against the local RDF sample. It is not a full-catalog analytics query. A future PostgreSQL adapter should preserve the repository contract and tested semantics rather than require changes to the domain service.
 
 ### 8.9 Package Structure and Testing
 
@@ -447,7 +447,7 @@ Run the suite from the repository root:
 PYTHONPATH=src uv run pytest -v
 ```
 
-The domain, repository, application service, and RDF adapter tests have passed. The CLI integration against the corrected real RDF sample has also been confirmed. These results validate the tested behaviors and sample data; full-dump conformance, production performance, and remote repository compatibility have not yet been established.
+The domain, repository, application service, and RDF adapter tests have passed. The CLI integration against the corrected real RDF sample has also been confirmed. These results validate the tested behaviors and sample data; full-dump conformance, production performance, and PostgreSQL repository compatibility have not yet been established.
 
 ## 9. Implementation Status and Next Steps
 
@@ -464,7 +464,8 @@ The domain, repository, application service, and RDF adapter tests have passed. 
 - [x] Implement and verify GetWorkLanguageCoverage.
 - [x] Implement RdfEditionMapper and shared RDF helpers.
 - [x] Establish CLI composition and verify the end-to-end use case.
-- [ ] Develop SPARQL query capabilities, deploy Fuseki, and implement remote adapters.
+- [x] Select and deploy PostgreSQL locally.
+- [ ] Implement PostgreSQL repository adapters and verify contract compatibility.
 - [ ] Define analytical query interfaces.
 - [ ] Refactor the existing pipeline into domain-oriented Python modules.
 - [ ] Implement and validate the Catalog and Analytics query contracts.

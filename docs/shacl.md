@@ -2,6 +2,10 @@
 
 **Shapes file:** [bibliograph.shacl.ttl](../ontology/shapes/bibliograph.shacl.ttl)
 
+## Scope
+
+These shapes and tests apply to the verified RDF prototype. PostgreSQL is now the target persistence engine; relational ingestion will use source validation, domain invariants, and database constraints as described in [Database Design](database-design.md). SHACL conformance does not establish relational data integrity. The existing RDF validation artifacts are retained for reference.
+
 ## Validation Rules
 
 The initial SHACL validation model covers the six core classes. Its rules include:

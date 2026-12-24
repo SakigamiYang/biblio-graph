@@ -1,6 +1,6 @@
 # Data Pipeline
 
-A small, connected subset of the original Open Library dump is used to test the ontology and RDF mapping before scaling up to a larger dataset.
+A small, connected subset of the original Open Library dump is used to test the ontology and RDF mapping before scaling up to a larger dataset. Sections 1–4 document the verified RDF prototype; PostgreSQL is the target for subsequent ingestion and runtime queries.
 
 ## 1. Extract sample records
 
@@ -62,10 +62,27 @@ PYTHONPATH=src uv run python scripts/query_work_languages.py /works/OL14903346W
 
 The JSON result contains work_id, edition_count, language_count, language_codes, editions_without_language, and has_multilingual_evidence. Missing or incomplete language data is preserved in the coverage result; translation source languages do not count as observed publication languages.
 
-The local RDF retrieval and end-to-end integration milestone has passed validation. Results remain limited to the loaded sample. Full-dump processing, Fuseki ingestion, and remote SPARQL queries are future milestones.
+The local RDF retrieval and end-to-end integration milestone has passed validation. Results remain limited to the loaded sample. Full-dump processing remains pending. Fuseki ingestion and remote SPARQL queries are no longer part of the current roadmap.
 
 See [Domain Design](domain-design.md#87-infrastructure-adapters-and-rdf-mapping) for the architecture and mapping boundaries.
 
+
+## 5. Relational Ingestion (Planned)
+
+The next pipeline will consume the extracted JSONL records directly, without requiring an RDF intermediate representation.
+
+```mermaid
+flowchart LR
+    A[Open Library dump] --> B[JSONL extraction]
+    B --> C[Normalization and validation]
+    C --> D[Reference resolution]
+    D --> E[PostgreSQL catalog]
+    E --> F[Read-only repositories and analytics]
+```
+
+Preserve original identifiers, separate work and edition authorship, distinguish publication and translation source languages, and retain missing metadata. Apply the integrity and quarantine policies defined in [Database Design](database-design.md).
+
+PostgreSQL deployment and reader connectivity have been verified. Physical schema creation, relational mapping, loading, and reconciliation tests remain pending. The original snapshot and verified RDF artifacts remain available for reference.
 
 ## Data Layout
 

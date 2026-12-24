@@ -4,6 +4,10 @@ The BiblioGraph ontology is modeled in Protégé using OWL 2 and Turtle. HermiT 
 
 **Ontology file:** [bibliograph.ttl](../ontology/bibliograph.ttl)
 
+## Role in the Current Architecture
+
+Ontology v1.0 remains the semantic reference for bibliographic concepts and relationships. PostgreSQL is the selected runtime persistence engine. OWL reasoning remains available for semantic modeling; runtime queries will use relational data and SQL. The verified RDF prototype is retained for reference.
+
 ## Domain Model
 
 Ontology v1.0 consists of six core classes:
@@ -60,7 +64,7 @@ The ontology uses the following identifiers:
 - Ontology IRI: `https://z-yang.org/ontology/library`
 - Version IRI: `https://z-yang.org/ontology/library/1.0.0`
 
-The property chain `hasEdition o hasLanguage` derives a work's available languages. Multilingual work counts will be calculated through SPARQL aggregation rather than OWL cardinality restrictions on this derived property.
+The property chain `hasEdition o hasLanguage` derives a work's available languages. Multilingual work counts will be calculated through SQL aggregation in the relational implementation rather than OWL cardinality restrictions on this derived property.
 
 ## Related Documentation
 
