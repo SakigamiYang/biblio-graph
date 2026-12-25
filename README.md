@@ -8,7 +8,7 @@ The project focuses on semantic data organization, logical reasoning, data valid
 
 Ontology v1.0, SHACL validation, sample extraction, and RDF transformation are complete for the initial dataset. Strategic DDD has established three bounded contexts, and the initial Catalog tactical design and its first end-to-end use case have been implemented and verified.
 
-The Catalog includes six immutable entities, seven value objects, read-only repository ports, memory and RDFLib adapters, a domain service, an application service, and a CLI composition root. The work-language coverage use case runs against the validated RDF sample and returns JSON results. PostgreSQL is now the selected persistence engine. Conceptual and logical modeling, normalization, identity and key design, integrity rules, and local PostgreSQL deployment are complete. Physical schema implementation, ingestion, and PostgreSQL repository adapters remain pending. The RDF implementation is retained as a verified prototype.
+The Catalog includes six immutable entities, seven value objects, read-only repository ports, memory and RDFLib adapters, a domain service, an application service, and a CLI composition root. The work-language coverage use case runs against the validated RDF sample and returns JSON results. PostgreSQL is now the selected persistence engine. Conceptual and logical modeling, normalization, identity and key design, integrity rules, and local PostgreSQL deployment are complete. The physical schema, Alembic migrations, traversal indexes, and database integration tests are complete. The catalog contains 14 tables and 28 indexes; all 146 database integration tests passed. Relational ingestion and PostgreSQL repository adapters remain pending. The RDF implementation is retained as a verified prototype.
 
 The ontology covers six core classes: Author, Work, Edition, Publisher, Subject, and Language.
 
@@ -27,7 +27,7 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | [Ontology Design](docs/ontology.md) | Core classes, semantic relationships, OWL reasoning, and identifiers |
 | [SHACL Data Validation](docs/shacl.md) | Validation rules, RDF fixtures, and automated tests |
 | [Data Pipeline](docs/data-pipeline.md) | Sample extraction, RDF mapping, and real-data validation status |
-| [Database Design](docs/database-design.md) | Relational modeling, normalization, keys, constraints, and PostgreSQL deployment |
+| [Database Design](docs/database-design.md) | Relational modeling, normalization, keys, constraints, physical schema, migrations, indexes, and database testing |
 | [Domain Design](docs/domain-design.md) | Strategic DDD, tactical domain models, aggregate decisions, repositories, domain and application services, and RDF adapters |
 
 ## Technology Stack
@@ -40,7 +40,8 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | Development and testing | uv, pytest, RDFLib |
 | Data processing | Python, JSONL, RDFLib |
 | Primary persistence | PostgreSQL 18 |
-| Relational queries (planned) | SQL |
+| Relational access | SQLAlchemy Core, Psycopg 3 |
+| Schema migrations | Alembic |
 | Domain modeling | Python, dataclasses, DDD |
 | Backend (planned) | FastAPI |
 | Local deployment | Docker, Docker Compose, Rancher Desktop |
@@ -59,7 +60,25 @@ docker compose ps
 uv run --env-file .env python scripts/check_database.py
 ```
 
-The connection has been verified with `biblio_reader`. Business tables and their access permissions are not yet implemented or verified. Keep `.env` out of version control.
+For a newly provisioned database, bootstrap the roles and migration schema as described in [Database Design](docs/database-design.md), then apply migrations:
+
+```bash
+uv run --env-file .env alembic upgrade head
+uv run --env-file .env alembic check
+PYTHONPATH=src uv run --env-file .env python scripts/check_schema.py
+```
+
+The reader has verified SELECT access to all catalog tables. Keep `.env` out of version control.
+
+### Database integration tests
+
+Provision `biblio_graph_test` separately as described in the database design document and set `TEST_DB_NAME=biblio_graph_test` in `.env`.
+
+```bash
+./scripts/test_database.sh
+```
+
+Latest reported result: **146 passed in 0.46s**, with no pending Alembic upgrade operations. The test script targets the test database; destructive migration experiments must never target the development database.
 
 ### Verified RDF prototype
 
@@ -70,7 +89,7 @@ uv sync
 uv run python scripts/extract_sample.py
 uv run python scripts/transform_sample_to_rdf.py
 uv run pyshacl -s ontology/shapes/bibliograph.shacl.ttl -i none -f human data/rdf/sample.ttl
-PYTHONPATH=src uv run pytest -v
+PYTHONPATH=src uv run pytest -m "not database" -v
 ```
 
 Run the first end-to-end Catalog use case against the generated RDF sample:
@@ -99,17 +118,26 @@ biblio-graph/
 │   ├── extract_sample.py
 │   ├── transform_sample_to_rdf.py
 │   ├── query_work_languages.py
-│   └── check_database.py
+│   ├── check_database.py
+│   ├── check_metadata.py
+│   ├── check_schema.py
+│   └── test_database.sh
 ├── src/
 │   └── biblio_graph/
+│       ├── infrastructure/database/  # Connection configuration and SQLAlchemy tables
 │       └── catalog/
 │           ├── domain/          # Entities, value objects, repositories, services
 │           ├── application/     # Use cases
 │           └── infrastructure/  # Memory and RDF repository adapters, mappers
 ├── tests/
 │   ├── catalog/                 # Domain, application, repository, and integration tests
+│   ├── integration/database/    # PostgreSQL integration tests
 │   ├── fixtures/rdf/
 │   └── test_shacl.py
+├── migrations/    # Alembic migration history
+├── alembic.ini
+├── compose.yaml
+├── .env.example
 ├── pyproject.toml
 ├── uv.lock
 ├── LICENSE
@@ -144,7 +172,11 @@ biblio-graph/
 - [x] Define identity and key strategy
 - [x] Define data integrity and constraints
 - [x] Deploy PostgreSQL locally and verify the reader connection
-- [ ] Design and implement the physical database schema
+- [x] Design and implement the physical database schema
+- [x] Establish versioned schema migrations and reader grants
+- [x] Benchmark index access methods and implement catalog traversal indexes
+- [x] Establish isolated database integration testing (146 passing tests)
+- [ ] Profile the Open Library source dataset
 - [ ] Implement relational ingestion and data quality checks
 - [ ] Implement PostgreSQL repository adapters and verify compatibility
 - [ ] Define and implement Analytics query interfaces and analytical services

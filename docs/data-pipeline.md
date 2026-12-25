@@ -82,7 +82,7 @@ flowchart LR
 
 Preserve original identifiers, separate work and edition authorship, distinguish publication and translation source languages, and retain missing metadata. Apply the integrity and quarantine policies defined in [Database Design](database-design.md).
 
-PostgreSQL deployment and reader connectivity have been verified. Physical schema creation, relational mapping, loading, and reconciliation tests remain pending. The original snapshot and verified RDF artifacts remain available for reference.
+PostgreSQL deployment, physical schema, migrations, traversal indexes, and database integration tests are complete. The 14 catalog tables are ready for ingestion. Raw, staging, and analytics schemas exist as namespaces; their data models and loading workflows remain pending. Relational mapping, bulk loading, and reconciliation tests remain pending. The next milestone is source data profiling. The original snapshot and verified RDF artifacts remain available for reference.
 
 ## Data Layout
 

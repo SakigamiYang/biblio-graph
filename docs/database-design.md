@@ -636,7 +636,40 @@ will be defined during the data engineering phase.
 
 ## 8. Physical Data Model
 
-To be defined in Database Engineering 07.
+The implemented physical model uses SQLAlchemy Core and PostgreSQL 18. All 14 business tables reside in `catalog`.
+
+| Schema | Responsibility |
+|---|---|
+| raw | Future source record storage |
+| staging | Future normalized intermediate records |
+| catalog | Implemented relational bibliographic model |
+| analytics | Future derived analytical structures |
+| migration | Alembic version tracking |
+
+### 8.1 Physical Types
+
+| Attribute | PostgreSQL type |
+|---|---|
+| Entity surrogate IDs | BIGINT GENERATED ALWAYS AS IDENTITY |
+| Entity foreign keys | BIGINT |
+| Author position and page count | INTEGER |
+| Identifiers, names, titles, descriptions, dates and codes | TEXT |
+
+Five entities use generated identities: authors, works, editions, publishers and subjects. Languages use their code as the primary key. Association and ISBN tables use the composite keys defined in Section 4. Raw date strings preserve source precision; no date parsing or ISBN checksum validation is performed by the database.
+
+### 8.2 Implemented Constraints
+
+| Constraint | Count |
+|---|---:|
+| Primary key | 14 |
+| Unique | 5 |
+| Foreign key | 16 |
+| CHECK | 16 |
+| Total (excluding NOT NULL) | 51 |
+
+All foreign keys use `ON DELETE RESTRICT ON UPDATE RESTRICT`. Mandatory attributes are NOT NULL. Optional metadata remains nullable. CHECK constraints cover key formats, nonblank names and titles, author entity type, positive page counts and positions, language code format and ISBN format. No global ISBN uniqueness constraint is imposed.
+
+The catalog uses ordinary PostgreSQL heap tables without partitioning. Indexes are documented in Section 11.
 
 ## 9. PostgreSQL Deployment
 
@@ -662,9 +695,125 @@ docker volume ls
 uv run --env-file .env python scripts/check_database.py
 ```
 
-The container health check and Python connection check passed. The named volume exists. A restart persistence test and business-table privileges have not yet been verified. A read-only transaction setting alone does not establish least-privilege access; table grants and write restrictions must be verified after schema creation.
+The container health check and Python connection check passed. The named volume exists. Restart persistence has not been independently documented. Business-table reader privileges and write restrictions have subsequently passed integration testing in the test database. A read-only transaction setting alone does not establish least-privilege access.
 
 Application queries will use a restricted reader role; schema management and offline ingestion require separately authorized write access. Keep local credentials outside version control.
 
 Docker Compose is sufficient for the current local environment. Kubernetes/k3s deployment is deferred; the physical schema and repository contracts should remain independent of orchestration choices.
 
+
+## 10. Schema Migration
+
+SQLAlchemy Core definitions are located in `src/biblio_graph/infrastructure/database/` (`config.py`, `metadata.py`, `tables.py`). Alembic imports metadata from `tables.py` to ensure table registration. Migration history is stored under `migrations/versions/`.
+
+| Revision | Purpose |
+|---|---|
+| `7c66d34fa533` | Initial catalog, schemas and reader grants |
+| Subsequent traversal-index revision | Nine explicit B-tree indexes |
+
+The exact second revision ID is available through `alembic heads` and is not recorded here because it was not supplied in the milestone logs.
+
+### 10.1 Bootstrap and Roles
+
+The PostgreSQL administrator provisions `biblio_migrator` and `biblio_reader`, grants database access, and creates `migration` with the migrator as owner before running Alembic. The migrator requires CONNECT and CREATE on the target database. The reader requires CONNECT, USAGE on `catalog`, and SELECT on catalog tables. Default privileges grant SELECT on future catalog tables created by the migrator. Reader transactions default to read-only; object privileges independently deny writes. A dedicated ingestion role remains pending.
+
+### 10.2 Migration Commands
+
+```bash
+uv run --env-file .env alembic current
+uv run --env-file .env alembic upgrade head
+uv run --env-file .env alembic check
+```
+
+Autogeneration is scoped to `catalog`; schema creation and grants are explicit migration operations. Review generated migrations before execution. Never use destructive downgrade operations on a database containing data that must be retained.
+
+## 11. Index Design
+
+The catalog contains 19 indexes supporting primary and unique constraints and nine explicit traversal indexes. All 28 are B-tree indexes.
+
+| Table | Explicit index columns |
+|---|---|
+| editions | work_id |
+| work_authors | author_id, work_id |
+| edition_authors | author_id, edition_id |
+| work_subjects | subject_id, work_id |
+| edition_subjects | subject_id, edition_id |
+| edition_publishers | publisher_id, edition_id |
+| edition_languages | language_code, edition_id |
+| edition_source_languages | language_code, edition_id |
+| edition_isbns | isbn, edition_id |
+
+Existing composite primary keys support forward traversal; reverse indexes support lookups from related entities and ISBNs. The initial index set is workload-informed by anticipated relationships, not yet validated against the full Open Library dataset.
+
+The index-design exercise used one million synthetic edition records in an independent `benchmark` schema and compared sequential scans, B-tree, Hash, BRIN, selectivity and covering indexes using `EXPLAIN (ANALYZE, BUFFERS)`. The exercise was reported complete; measured timings and index sizes were not supplied. No numerical speedup is claimed. Full-text GIN, expression and partial indexes are deferred until query workloads justify them.
+
+## 12. Database Testing
+
+### 12.1 Environment
+
+The development database is `biblio_graph`; integration tests target `biblio_graph_test` on the same local PostgreSQL instance. The test database is disposable and shares the cluster roles, but has independent tables and migration history. Set `TEST_DB_NAME=biblio_graph_test` in `.env` and `.env.example`.
+
+For first-time provisioning, execute as the PostgreSQL administrator (only if the test database does not already exist):
+
+```sql
+CREATE DATABASE biblio_graph_test;
+REVOKE ALL ON DATABASE biblio_graph_test FROM PUBLIC;
+GRANT CONNECT, CREATE ON DATABASE biblio_graph_test TO biblio_migrator;
+GRANT CONNECT ON DATABASE biblio_graph_test TO biblio_reader;
+```
+
+Connect to `biblio_graph_test` and execute:
+
+```sql
+CREATE SCHEMA migration AUTHORIZATION biblio_migrator;
+```
+
+Initialize and test:
+
+```bash
+uv run --env-file .env alembic -x environment=test upgrade head
+./scripts/test_database.sh
+```
+
+The script upgrades the test database, checks migration consistency and runs `tests/integration/database`. Test fixtures use per-test transactions and SAVEPOINTs; row changes are rolled back, while sequence values may advance. Tests are intended for serial execution against a dedicated test database.
+
+### 12.2 Verified Results
+
+| Test category | Passed |
+|---|---:|
+| Domain integrity | 38 |
+| Entity integrity | 6 |
+| Migration consistency | 5 |
+| Permissions | 36 |
+| Referential integrity | 9 |
+| Schema | 48 |
+| Transactions | 4 |
+| Total | 146 |
+
+Latest reported run: 146 passed in 0.46 seconds; Alembic reported no new upgrade operations. Schema tests confirm 14 tables, 51 specified constraints, five identity columns and 28 indexes. Permission tests verify SELECT access and denial of unauthorized writes even in an explicitly read-write transaction. ISBN acceptance tests use INSERT RETURNING; PostgreSQL 18 RESTRICT deletion tests assert SQLSTATE `23001`, while missing foreign-key references assert `23503`.
+
+### 12.3 Migration Lifecycle and Reports
+
+For an empty disposable test database only:
+
+```bash
+uv run --env-file .env alembic -x environment=test downgrade 7c66d34fa533
+uv run --env-file .env alembic -x environment=test downgrade base
+uv run --env-file .env alembic -x environment=test upgrade head
+./scripts/test_database.sh
+```
+
+The routine test script does not perform destructive downgrades. The final script output confirms the current head and integration tests; separate lifecycle and development-isolation command outputs were not supplied.
+
+Optional machine-readable report:
+
+```bash
+mkdir -p reports
+./scripts/test_database.sh --junitxml=reports/database-tests.xml
+```
+
+Keep generated reports and credentials out of version control. Current tests cover representative constraints and transaction behaviors, not exhaustive constraint behavior, crash recovery, concurrency, or full-dump performance.
+
+## 13. Next Milestone
+
+Database Engineering is complete at the current educational milestone. Data Engineering begins with source data profiling, followed by normalization, entity resolution, quality checks, staging, bulk loading and reconciliation. PostgreSQL repository adapters and analytics services remain pending.

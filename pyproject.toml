@@ -8,7 +8,9 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "psycopg[binary]>=3.3.11",
+    "sqlalchemy>=2,<3",
 ]
 license = "LicenseRef-MITNC-1.0"
 license-files = ["LICENSE"]
@@ -25,4 +27,9 @@ dev = [
     "pyshacl>=0.40.2",
     "pytest>=9.2.0",
     "rdflib>=7.6.0",
+]
+
+[tool.pytest.ini_options]
+markers = [
+    "database: PostgreSQL database integration tests",
 ]

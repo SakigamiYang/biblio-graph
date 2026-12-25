@@ -444,10 +444,18 @@ The domain tests cover value-object validation, identity equality, optional attr
 Run the suite from the repository root:
 
 ```bash
-PYTHONPATH=src uv run pytest -v
+PYTHONPATH=src uv run pytest -m "not database" -v
 ```
 
 The domain, repository, application service, and RDF adapter tests have passed. The CLI integration against the corrected real RDF sample has also been confirmed. These results validate the tested behaviors and sample data; full-dump conformance, production performance, and PostgreSQL repository compatibility have not yet been established.
+
+### 8.10 Relational Persistence Boundary
+
+Shared database infrastructure resides in `src/biblio_graph/infrastructure/database/` and contains connection configuration, SQLAlchemy Core metadata, and table definitions. Alembic owns schema evolution. The domain model remains independent of SQLAlchemy and PostgreSQL surrogate keys.
+
+The catalog uses stable Open Library identifiers at the repository boundary and internal BIGINT keys for relational joins. PostgreSQL repository adapters and data mappers remain to be implemented; database integration tests do not establish repository contract compatibility.
+
+See [Database Design](database-design.md) for the physical model and test environment.
 
 ## 9. Implementation Status and Next Steps
 
@@ -465,6 +473,8 @@ The domain, repository, application service, and RDF adapter tests have passed. 
 - [x] Implement RdfEditionMapper and shared RDF helpers.
 - [x] Establish CLI composition and verify the end-to-end use case.
 - [x] Select and deploy PostgreSQL locally.
+- [x] Implement the relational catalog, migrations, and traversal indexes.
+- [x] Verify database integrity, permissions, and transactions with 146 integration tests.
 - [ ] Implement PostgreSQL repository adapters and verify contract compatibility.
 - [ ] Define analytical query interfaces.
 - [ ] Refactor the existing pipeline into domain-oriented Python modules.
