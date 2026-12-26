@@ -9,8 +9,13 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "fastapi",
+    "httpx",
+    "plotly",
     "psycopg[binary]>=3.3.11",
     "sqlalchemy>=2,<3",
+    "streamlit",
+    "uvicorn",
 ]
 license = "LicenseRef-MITNC-1.0"
 license-files = ["LICENSE"]

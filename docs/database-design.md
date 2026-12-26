@@ -787,4 +787,4 @@ Keep generated reports and credentials out of version control. Current tests cov
 
 ## 13. Medium Catalog and Next Milestone
 
-The [medium import](data-pipeline.md#bulk-import) populated all 14 catalog tables in one transaction using the existing migrator role. It required no schema change. The raw snapshot stays on disk and the staging schema is unused. The next milestone is to implement read-only PostgreSQL repository adapters and verify their contracts.
+The [medium import](data-pipeline.md#bulk-import) populated all 14 catalog tables in one transaction using the existing migrator role. The raw snapshot stays on disk and the staging schema is unused. The [Catalog repository adapters](domain-design.md#810-relational-persistence-boundary) query the imported data through the existing relational schema.

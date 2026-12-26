@@ -2,7 +2,7 @@
 
 This document describes the strategic and tactical Domain-Driven Design (DDD) of BiblioGraph, an ontology-driven, read-only bibliographic analytics platform based on Open Library.
 
-**Status:** Initial strategic and Catalog tactical DDD design is complete for the first end-to-end use case. Domain models, read-only repositories, WorkLanguageService, GetWorkLanguageCoverage, RDF mapping adapters, and CLI composition have been implemented and verified against the sample. The medium sample is loaded in PostgreSQL. Read-only PostgreSQL adapters are the next milestone. Analytics and deployment boundaries remain open.
+**Status:** The first end-to-end Catalog use case runs against the RDF prototype and the medium PostgreSQL sample. Both backends implement the existing repository ports and use WorkLanguageService and GetWorkLanguageCoverage. Analytics provides a catalog overview and annual edition counts for the loaded PostgreSQL snapshot.
 
 ## 1. Domain and Scope
 
@@ -115,6 +115,16 @@ Responsibilities:
 Candidate read models include AuthorStatistics, PublicationTrend, LanguageDistribution, PublisherStatistics, SubjectStatistics, and AnalysisFilter.
 
 For example, the Catalog model Author is concerned with identity and bibliographic relationships, while AuthorStatistics is concerned with work, edition, and language counts. The models may share an author identifier without sharing an implementation or inheritance hierarchy.
+
+The first Analytics query, `CatalogOverviewQuery`, returns an immutable read model. Its PostgreSQL adapter uses the shared SQLAlchemy Core table definitions. Works, editions, authors, and publishers are counted at their respective entity grain, including unlinked entity rows. The distribution groups by work and uses a left join with `COUNT(editions.id)` to retain works with zero linked editions. Four mutually exclusive buckets cover 0, 1, 2–5, and 6 or more editions. Each metric describes the loaded work-based sample.
+
+`PublicationTrendQuery` reads `catalog.editions.publish_date_raw` and assigns each edition to one of three categories:
+
+- **Parsed:** An explicit year between 1000 and 2099 in a supported format. The formats are `YYYY`, `YYYY-MM`, `YYYY-MM-DD`, and dates with a case-insensitive English month name or abbreviation, such as `June 2003`, `Sept. 7, 2004`, or `01 June 2006`. The query checks numeric month and day ranges for these forms and extracts the year at the precision supplied by the source.
+- **Missing:** A null, empty, or whitespace-only string.
+- **Unparseable:** Nonempty text outside the supported rules, including ranges, uncertain years, and placeholders such as `[n.d.]`.
+
+The fixed range is an Analytics policy for the current snapshot. It keeps outlier values such as `0001` and `5777` outside the annual series. Counts use the edition's recorded date, preserve the raw date string, and include only observed years in the annual series.
 
 ## 5. Context Map
 
@@ -289,7 +299,9 @@ class EditionRepository(Protocol):
 | RdfWorkRepository | Explicit Work type and Open Library key validation |
 | MemoryEditionRepository | In-memory Edition filtering by WorkId |
 | RdfEditionRepository | RDF editionOf lookup with RdfEditionMapper |
-| PostgreSQL adapters (planned) | Relational access through existing repository ports |
+| PostgresAuthorRepository | Author lookup by Open Library key |
+| PostgresWorkRepository | Work existence check by Open Library key |
+| PostgresEditionRepository | Edition lookup and relationship mapping by WorkId |
 
 The RDF adapters receive a Graph through constructor injection; they do not load the source file on every query. The Author adapter locates the RDF node using the existing namespace and final segment of the Open Library key, checks explicit Author membership and key consistency, and converts RDF literals for name and optional dates into a domain object. A missing author returns None; malformed required data raises an error. Multiple values for single-valued properties are rejected rather than silently selecting one.
 
@@ -381,7 +393,7 @@ Shared RDF helpers and the namespace are defined in rdf_mapping.py. The Author a
 
 ### 8.8 Composition Root and End-to-End Use Case
 
-scripts/query_work_languages.py is the initial CLI entry point and composition root. It loads the sample RDF graph, creates the repositories and domain service, injects them into GetWorkLanguageCoverage, and serializes the result to JSON.
+`scripts/query_work_languages.py` is the CLI entry point and composition root. It assembles the selected repositories and domain service, injects them into GetWorkLanguageCoverage, and serializes the result to JSON. The default backend loads the RDF sample. The PostgreSQL backend uses the configured catalog connection.
 
 ```mermaid
 flowchart TD
@@ -405,7 +417,13 @@ The diagram shows both runtime assembly and use-case relationships. Application 
 PYTHONPATH=src uv run python scripts/query_work_languages.py /works/OL14903346W
 ```
 
-This use case is verified against the local RDF sample. It is not a full-catalog analytics query. A future PostgreSQL adapter should preserve the repository contract and tested semantics rather than require changes to the domain service.
+Run the same use case against the medium PostgreSQL sample:
+
+```bash
+uv run --env-file .env python scripts/query_work_languages.py --backend postgres /works/OL76837W
+```
+
+Each result describes the editions in the selected backend's snapshot.
 
 ### 8.9 Package Structure and Testing
 
@@ -447,13 +465,15 @@ Run the suite from the repository root:
 PYTHONPATH=src uv run pytest -m "not database" -v
 ```
 
-The domain, repository, application service, and RDF adapter tests have passed. The CLI integration against the corrected real RDF sample has also been confirmed. These results validate the tested behaviors and sample data; full-dump conformance, production performance, and PostgreSQL repository compatibility have not yet been established.
+The PostgreSQL integration tests exercise author lookup, complete Edition mapping, and GetWorkLanguageCoverage. They cover absent works, works without editions, and missing publication languages. Fixtures use the isolated test database and roll back their changes.
 
 ### 8.10 Relational Persistence Boundary
 
 Shared database infrastructure resides in `src/biblio_graph/infrastructure/database/` and contains connection configuration, SQLAlchemy Core metadata, and table definitions. Alembic owns schema evolution. The domain model remains independent of SQLAlchemy and PostgreSQL surrogate keys.
 
-The catalog uses stable Open Library identifiers at the repository boundary and internal BIGINT keys for relational joins. PostgreSQL repository adapters and data mappers remain to be implemented; database integration tests do not establish repository contract compatibility.
+The PostgreSQL adapters receive a SQLAlchemy Core connection from the caller. The CLI owns its connection lifetime, and tests reuse their fixture transaction. The adapters use stable Open Library keys at the repository boundary and internal BIGINT keys for relational joins.
+
+Edition retrieval aggregates publishers, subjects, publication languages, and translation source languages independently within one SQL statement. This avoids multiplying edition rows across several many-to-many relationships. Empty associations map to empty tuples, and publisher and subject references use the catalog's stable keys.
 
 See [Database Design](database-design.md) for the physical model and test environment.
 
@@ -476,7 +496,7 @@ See [Database Design](database-design.md) for the physical model and test enviro
 - [x] Implement the relational catalog, migrations, and traversal indexes.
 - [x] Verify database integrity, permissions, and transactions with 146 integration tests.
 - [x] Load and verify the medium PostgreSQL catalog through the offline pipeline.
-- [ ] Implement PostgreSQL repository adapters and verify contract compatibility.
+- [x] Implement PostgreSQL repository adapters and verify contract compatibility.
 - [ ] Define analytical query interfaces.
 - [ ] Implement and validate the Catalog and Analytics query contracts.
 - [ ] Decide service and deployment boundaries based on implementation requirements.
