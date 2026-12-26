@@ -26,5 +26,40 @@ services:
 
     restart: unless-stopped
 
+  api:
+    image: biblio-graph-api:0.1.0
+    build:
+      context: .
+      target: api
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:?DB_NAME is required}
+      DB_USER: ${DB_USER:?DB_USER is required}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  dashboard:
+    image: biblio-graph-dashboard:0.1.0
+    build:
+      context: .
+      target: dashboard
+    environment:
+      BIBLIO_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8501:8501"
+
 volumes:
   postgres_data:

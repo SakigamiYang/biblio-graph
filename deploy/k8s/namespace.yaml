@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+
+metadata:
+  name: biblio-graph
+  labels:
+    app.kubernetes.io/name: biblio-graph

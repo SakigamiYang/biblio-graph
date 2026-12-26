@@ -175,6 +175,18 @@ Open [the dashboard](http://127.0.0.1:8501). Streamlit calls `http://127.0.0.1:8
 | Subjects and authors | `/api/v1/analytics/subjects`, `/api/v1/analytics/subjects/{subject_key}/authors` |
 | Work search | `/api/v1/catalog/works?q=...`, `/api/v1/catalog/works/{work_key}` |
 
+### Run on local k3s
+
+Start Rancher Desktop on macOS with Kubernetes, Traefik and the Docker engine enabled. Use the `rancher-desktop` Docker context and the populated Compose database described above.
+
+```bash
+docker compose up -d --wait postgres
+docker compose build api dashboard
+bash deploy/k8s/start-local.sh
+```
+
+Open [the dashboard](http://localhost/bibliograph/). The script creates cluster credentials and copies the Compose catalog into a dedicated PostgreSQL volume when the cluster catalog is absent. The standalone `api-pod.yaml` is a learning exercise with placeholder credentials. The script deploys the API using `api-deployment.yaml`.
+
 ### Verified RDF prototype
 
 From the repository root, with [uv](https://docs.astral.sh/uv/) installed and the local dump in `data/raw/`:
@@ -284,7 +296,7 @@ biblio-graph/
 - [x] Implement annual edition counts and date quality counts for the publication trend
 - [ ] Define and implement Analytics query interfaces and analytical services
 - [x] Add FastAPI and Streamlit interfaces for the five catalog and analytics scenarios
-- [ ] Deploy the API and dashboard to k3s
+- [x] Deploy the API and dashboard to local k3s
 
 ## Project Scope
 

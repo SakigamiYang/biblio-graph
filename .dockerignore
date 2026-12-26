@@ -1,0 +1,33 @@
+# Version control
+.git
+.gitignore
+
+# Python environment
+.venv
+**/__pycache__
+**/*.pyc
+
+# Development tools
+.idea
+.vscode
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Credentials
+.env
+.env.*
+
+# Data and reports
+data
+reports
+
+# Documentation and ontology
+docs
+ontology
+
+# Tests
+tests
+
+# macOS
+**/.DS_Store
