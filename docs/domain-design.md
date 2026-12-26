@@ -2,7 +2,7 @@
 
 This document describes the strategic and tactical Domain-Driven Design (DDD) of BiblioGraph, an ontology-driven, read-only bibliographic analytics platform based on Open Library.
 
-**Status:** Initial strategic and Catalog tactical DDD design is complete for the first end-to-end use case. Domain models, read-only repositories, WorkLanguageService, GetWorkLanguageCoverage, RDF mapping adapters, and CLI composition have been implemented and verified against the sample. PostgreSQL has been selected and deployed locally. Relational ingestion, PostgreSQL adapters, Analytics implementation, and service deployment boundaries remain future milestones.
+**Status:** Initial strategic and Catalog tactical DDD design is complete for the first end-to-end use case. Domain models, read-only repositories, WorkLanguageService, GetWorkLanguageCoverage, RDF mapping adapters, and CLI composition have been implemented and verified against the sample. The medium sample is loaded in PostgreSQL. Read-only PostgreSQL adapters are the next milestone. Analytics and deployment boundaries remain open.
 
 ## 1. Domain and Scope
 
@@ -18,7 +18,7 @@ The system organizes bibliographic knowledge, preserves semantic relationships b
 - Support semantic exploration, publication trends, language distributions, and other analytical queries.
 - Provide results through a read-only dashboard.
 
-Library inventory, borrowing, membership management, and user-facing create, update, and delete operations are outside the current scope. Offline dataset ingestion will write normalized records to PostgreSQL; the original snapshot remains unchanged.
+Library inventory, borrowing, membership management, and user-facing create, update, and delete operations are outside the current scope. Offline dataset ingestion writes normalized records to PostgreSQL; the original snapshot remains unchanged.
 
 ## 2. Subdomains
 
@@ -83,12 +83,12 @@ Responsibilities:
 - Read the static Open Library dump and extract linked records.
 - Resolve external references and retain source identifiers.
 - Normalize and map source values to the bibliographic persistence model.
-- Apply SHACL validation and report data quality problems.
-- Prepare datasets for import into the knowledge graph without altering the source snapshot.
+- Skip invalid records and unresolved links according to the [import policy](database-design.md#78-data-quality-policy).
+- Load the relational catalog without altering the source snapshot. SHACL applies to the separate RDF prototype.
 
 Candidate models include DatasetSnapshot, SourceRecord, SourceAuthorRecord, SourceWorkRecord, SourceEditionRecord, and ValidationReport. These names are provisional, and their eventual roles as domain objects, DTOs, or infrastructure representations will be decided during tactical design.
 
-The existing extraction and RDF transformation scripts provide the basis for this context. File parsing, RDFLib, and pySHACL execution are technical mechanisms; the mapping and data quality policies are the domain-specific concerns.
+The offline scripts `extract_medium.py` and `import_catalog.py` implement this boundary. They write through Psycopg COPY and leave the Catalog repository ports read-only.
 
 ### 4.2 Catalog Context
 
@@ -166,7 +166,7 @@ Version IRI: https://z-yang.org/ontology/library/1.0.0
 
 Entity namespace: https://z-yang.org/ontology/library#
 
-The RDF prototype accepts the agreed RDF representation independently of the original source format. The relational implementation will instead use normalized records and the constraints in [Database Design](database-design.md). OWL reasoning and SHACL validation serve complementary roles; inferred relationships need not be duplicated in the input graph unless required by the exchange contract.
+The RDF prototype accepts the agreed RDF representation independently of the original source format. The relational importer uses normalized records and the constraints in [Database Design](database-design.md). OWL reasoning and SHACL validation serve complementary roles; inferred relationships need not be duplicated in the input graph unless required by the exchange contract.
 
 The Catalog owns the bibliographic meaning of this contract, even though validated data flows from Ingestion to Catalog. Changes to the vocabulary and shapes must be coordinated with their consumers.
 
@@ -475,9 +475,9 @@ See [Database Design](database-design.md) for the physical model and test enviro
 - [x] Select and deploy PostgreSQL locally.
 - [x] Implement the relational catalog, migrations, and traversal indexes.
 - [x] Verify database integrity, permissions, and transactions with 146 integration tests.
+- [x] Load and verify the medium PostgreSQL catalog through the offline pipeline.
 - [ ] Implement PostgreSQL repository adapters and verify contract compatibility.
 - [ ] Define analytical query interfaces.
-- [ ] Refactor the existing pipeline into domain-oriented Python modules.
 - [ ] Implement and validate the Catalog and Analytics query contracts.
 - [ ] Decide service and deployment boundaries based on implementation requirements.
 

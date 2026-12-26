@@ -4,7 +4,7 @@
 
 ## Scope
 
-These shapes and tests apply to the verified RDF prototype. PostgreSQL is now the target persistence engine; relational ingestion will use source validation, domain invariants, and database constraints as described in [Database Design](database-design.md). SHACL conformance does not establish relational data integrity. The existing RDF validation artifacts are retained for reference.
+These shapes and tests apply to the verified RDF prototype. The [medium import](data-pipeline.md#bulk-import) loads JSONL directly into PostgreSQL using Python checks and database constraints. It does not run SHACL or instantiate Catalog domain entities. SHACL conformance does not establish relational data integrity. The existing RDF validation artifacts are retained for reference.
 
 ## Validation Rules
 

@@ -1,16 +1,14 @@
 # BiblioGraph
 
-BiblioGraph is an ontology-driven bibliographic analytics platform based on the [Open Library dataset](https://openlibrary.org/developers/dumps). It explores ontology engineering, relational database engineering, Domain-Driven Design (DDD), and microservice architecture through a read-only data analytics system with interactive dashboards.
-
-The project focuses on semantic data organization, logical reasoning, data validation, and analytical queries. The original Open Library data remains unchanged.
+BiblioGraph is a read-only bibliographic analytics project built on [Open Library](https://openlibrary.org/developers/dumps). It connects ontology modeling and Domain-Driven Design (DDD) with a PostgreSQL catalog. An interactive dashboard is planned.
 
 ## Current Status
 
-Ontology v1.0, SHACL validation, sample extraction, and RDF transformation are complete for the initial dataset. Strategic DDD has established three bounded contexts, and the initial Catalog tactical design and its first end-to-end use case have been implemented and verified.
+**Data Engineering is complete for the medium sample.** The pipeline profiled 120,079,775 source records, selected 100,000 works and loaded them with 131,823 editions and 101,713 authors. All three input counts match their PostgreSQL tables. The [pipeline report](docs/data-pipeline.md#catalog-verification) records all 14 table counts and the first analytical queries.
 
-The Catalog includes six immutable entities, seven value objects, read-only repository ports, memory and RDFLib adapters, a domain service, an application service, and a CLI composition root. The work-language coverage use case runs against the validated RDF sample and returns JSON results. PostgreSQL is now the selected persistence engine. Conceptual and logical modeling, normalization, identity and key design, integrity rules, and local PostgreSQL deployment are complete. The physical schema, Alembic migrations, traversal indexes, and database integration tests are complete. The catalog contains 14 tables and 28 indexes; all 146 database integration tests passed. Relational ingestion and PostgreSQL repository adapters remain pending. The RDF implementation is retained as a verified prototype.
+PostgreSQL 18 hosts the catalog with 28 indexes. The isolated database suite passed 146 tests. The next step is to implement read-only PostgreSQL adapters for the existing Catalog repository ports and verify work-language coverage.
 
-The ontology covers six core classes: Author, Work, Edition, Publisher, Subject, and Language.
+The six-class ontology defines Author, Work, Edition, Publisher, Subject and Language. The RDF and SHACL prototype remains available for comparison. Its CLI still reads the small RDF sample.
 
 ## Data Source
 
@@ -18,7 +16,7 @@ The ontology covers six core classes: Author, Work, Edition, Publisher, Subject,
 - Dump: [All Types Dump](https://openlibrary.org/data/ol_dump_latest.txt.gz)
 - Local snapshot: `ol_dump_2026-10-31.txt`
 
-The project uses a static Open Library data dump and its accompanying JSON schemas. Source records are extracted into JSONL and were transformed into RDF for the initial prototype. The planned relational ingestion pipeline will consume JSONL directly while preserving Open Library identifiers and retaining the original dataset.
+The download link tracks the latest release. Reproducing the reported counts requires the dated snapshot above. The pipeline reads the unchanged dump and loads extracted JSONL directly into PostgreSQL.
 
 ## Documentation
 
@@ -26,7 +24,7 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | --- | --- |
 | [Ontology Design](docs/ontology.md) | Core classes, semantic relationships, OWL reasoning, and identifiers |
 | [SHACL Data Validation](docs/shacl.md) | Validation rules, RDF fixtures, and automated tests |
-| [Data Pipeline](docs/data-pipeline.md) | Sample extraction, RDF mapping, and real-data validation status |
+| [Data Pipeline](docs/data-pipeline.md) | Source profiling, medium sample, bulk import, verification and the RDF prototype |
 | [Database Design](docs/database-design.md) | Relational modeling, normalization, keys, constraints, physical schema, migrations, indexes, and database testing |
 | [Domain Design](docs/domain-design.md) | Strategic DDD, tactical domain models, aggregate decisions, repositories, domain and application services, and RDF adapters |
 
@@ -38,7 +36,7 @@ The project uses a static Open Library data dump and its accompanying JSON schem
 | Logical reasoning | HermiT |
 | Data validation | SHACL, pySHACL |
 | Development and testing | uv, pytest, RDFLib |
-| Data processing | Python, JSONL, RDFLib |
+| Data processing | Python, JSONL, PostgreSQL COPY |
 | Primary persistence | PostgreSQL 18 |
 | Relational access | SQLAlchemy Core, Psycopg 3 |
 | Schema migrations | Alembic |
@@ -69,6 +67,17 @@ PYTHONPATH=src uv run --env-file .env python scripts/check_schema.py
 ```
 
 The reader has verified SELECT access to all catalog tables. Keep `.env` out of version control.
+
+### Load the medium sample
+
+Run once from the repository root with the uncompressed snapshot under `data/raw/` and an empty, migrated development catalog. Extraction replaces the three generated files under `data/medium/`. The importer uses `biblio_migrator` and stops if any catalog table already contains rows.
+
+```bash
+uv run python scripts/extract_medium.py
+uv run --env-file .env python scripts/import_catalog.py
+```
+
+For an existing catalog, go straight to [read-only verification](docs/data-pipeline.md#catalog-verification).
 
 ### Database integration tests
 
@@ -114,7 +123,10 @@ biblio-graph/
 │   ├── domain-design.md
 │   └── database-design.md
 ├── ontology/       # OWL ontology, JSON schemas, and SHACL shapes
-├── scripts/        # Extraction, RDF transformation, and query CLI
+├── scripts/        # Data processing, database checks and CLI
+│   ├── profile_source.py
+│   ├── extract_medium.py
+│   ├── import_catalog.py
 │   ├── extract_sample.py
 │   ├── transform_sample_to_rdf.py
 │   ├── query_work_languages.py
@@ -132,6 +144,7 @@ biblio-graph/
 ├── tests/
 │   ├── catalog/                 # Domain, application, repository, and integration tests
 │   ├── integration/database/    # PostgreSQL integration tests
+│   ├── profiling/               # Source profiling tests
 │   ├── fixtures/rdf/
 │   └── test_shacl.py
 ├── migrations/    # Alembic migration history
@@ -176,11 +189,12 @@ biblio-graph/
 - [x] Establish versioned schema migrations and reader grants
 - [x] Benchmark index access methods and implement catalog traversal indexes
 - [x] Establish isolated database integration testing (146 passing tests)
-- [ ] Profile the Open Library source dataset
-- [ ] Implement relational ingestion and data quality checks
+- [x] Profile the full Open Library snapshot and pass eight profiling tests
+- [x] Extract a deterministic medium sample of 100,000 works and linked records
+- [x] Load 14 catalog tables with COPY and reconcile core entity counts
+- [x] Explore edition counts and publication language codes with SQL
 - [ ] Implement PostgreSQL repository adapters and verify compatibility
 - [ ] Define and implement Analytics query interfaces and analytical services
-- [ ] Refactor the sample pipeline into domain-oriented application modules
 - [ ] Design and implement domain-oriented microservices
 - [ ] Build and deploy interactive analytics dashboards
 

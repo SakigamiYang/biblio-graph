@@ -2,6 +2,7 @@
 data/raw/*
 data/processed/*
 data/rdf/*
+data/medium/*
 
 # Local environment variables
 .env

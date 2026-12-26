@@ -279,7 +279,7 @@ ISBN types are derived from validated canonical values.
 Original representations and invalid values are retained
 outside the catalog for data quality analysis.
 
-Global ISBN uniqueness remains subject to source data profiling.
+The same ISBN can occur on different editions.
 
 #### Publication Dates
 
@@ -446,10 +446,7 @@ and detect repeated source identifiers within each table.
 
 ### 6.5 Publisher and subject identifiers
 
-The ingestion pipeline assigns stable `publisher_key` and `subject_key`
-values. It must preserve the identity mapping or reproduce it on rebuild.
-Normalized names help identify possible matches. Ambiguous names require
-a resolution rule before records can be merged.
+The importer creates UUID v5 keys in the URL namespace from `biblio-graph/publishers/{name}` and `biblio-graph/subjects/{name}`. It trims surrounding whitespace and preserves case. Identical names share a local key, which can conflate unrelated organizations. Spelling variants remain separate.
 
 ### 6.6 Language codes
 
@@ -600,39 +597,13 @@ ingestion and database validation rules.
 
 ### 7.8 Data Quality Policy
 
-Source records are classified according to validation severity.
+The medium import skips malformed records, invalid keys, blank required names or titles, and duplicate keys. An edition must reference exactly one selected work. Unresolved author links are removed. A work can remain in the catalog without linked editions.
 
-| Severity | Default Action |
-|---|---|
-| ERROR | Quarantine records that violate mandatory requirements |
-| WARNING | Retain valid data and record recoverable issues |
-| INFO | Apply routine normalization and collect metrics |
-
-Records with invalid identities or unresolved mandatory
-references are excluded from the catalog until resolved.
-
-Invalid optional metadata may be omitted from the catalog
-while retaining the original value and failure reason.
-
-Unresolved optional relationships are recorded separately.
-
-Raw source records are retained for traceability.
+Invalid optional page counts are omitted, including the observed integer maximum of 2,147,483,647. The importer validates ISBN checksums, deduplicates canonical ISBNs per edition and keeps date strings at source precision. The original snapshot remains available. The scripts use simple counters and do not persist individual rejection reasons.
 
 ### 7.9 Validation Scope
 
-The following checks require ingestion or analytical processing:
-
-- Cross-record identity resolution.
-- Duplicate source record analysis.
-- ISBN checksum validation.
-- Publication date parsing.
-- Unresolved relationship analysis.
-- Source metadata completeness.
-- Derived language coverage.
-- Aggregate consistency.
-
-Detailed data quality rules and exception reporting
-will be defined during the data engineering phase.
+[Catalog verification](data-pipeline.md#catalog-verification) reconciles the three core table counts against JSONL, counts all 14 tables and checks edition distribution and publication language codes. These checks cover the sampled import. They leave full-source reference resolution, global duplicate analysis and date interpretation outside the current scope.
 
 ## 8. Physical Data Model
 
@@ -814,6 +785,6 @@ mkdir -p reports
 
 Keep generated reports and credentials out of version control. Current tests cover representative constraints and transaction behaviors, not exhaustive constraint behavior, crash recovery, concurrency, or full-dump performance.
 
-## 13. Next Milestone
+## 13. Medium Catalog and Next Milestone
 
-Database Engineering is complete at the current educational milestone. Data Engineering begins with source data profiling, followed by normalization, entity resolution, quality checks, staging, bulk loading and reconciliation. PostgreSQL repository adapters and analytics services remain pending.
+The [medium import](data-pipeline.md#bulk-import) populated all 14 catalog tables in one transaction using the existing migrator role. It required no schema change. The raw snapshot stays on disk and the staging schema is unused. The next milestone is to implement read-only PostgreSQL repository adapters and verify their contracts.
